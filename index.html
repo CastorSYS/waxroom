@@ -1,0 +1,143 @@
+<!doctype html><html lang="en-GB"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#211a2e"><title>Waxroom</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png">
+<style>
+:root{--bg:#211a2e;--fg:#f3ecdf;--card:#32284a;--acc:#f2b14c;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px system-ui,sans-serif;padding:env(safe-area-inset-top) 0 90px}
+header,main{padding:0 16px;max-width:1100px;margin:auto}
+h1{font:italic 2rem Georgia,serif;margin:14px 0}h2{font:1.15rem Georgia,serif;margin:22px 0 8px}
+input,button{font:inherit;color:inherit;background:var(--card);border:0;border-radius:8px;padding:10px 14px;cursor:pointer}
+input{width:100%;margin:4px 0}a{color:var(--acc)}
+.sel{background:var(--acc);color:#211a2e}
+.row{display:flex;gap:12px;overflow-x:auto;padding:3px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px}
+.item{flex:0 0 130px;background:none;padding:0;text-align:left;font-size:.8rem;align-self:start}
+.item img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:3px;background:var(--card)}
+.round{text-align:center}.round img{border-radius:50%}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;display:grid;justify-items:center;font-size:.75rem;border-radius:0}
+svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#msg{position:fixed;bottom:76px;left:16px;color:var(--acc)}
+#flow{position:fixed;inset:0;background:#120e1a;z-index:2;display:none;flex-direction:column;justify-content:center;text-align:center}
+#flow.on{display:flex}
+#track{position:relative;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding:4vh calc(50% - 31vh);perspective:900px;scrollbar-width:none}
+#track img{position:relative;flex:0 0 62vh;height:62vh;margin:0 -7vh;object-fit:cover;scroll-snap-align:center}
+#close{position:absolute;top:10px;right:10px}
+dialog{background:var(--card);color:inherit;border:0;border-radius:12px;width:min(90vw,340px)}dialog img{width:100%}
+</style>
+<header><h1>Waxroom</h1></header><main></main><p id="msg" role="status"></p><nav></nav>
+<div id="flow"><button id="close" data-act="close">Close</button><div id="track"></div><p id="now"></p></div><dialog></dialog>
+<script src="html5-qrcode.min.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+const load=(k,d)=>{try{return JSON.parse(localStorage[k])??d}catch{return d}};
+const say=m=>$('#msg').textContent=m;
+const save=(k,v)=>{try{localStorage[k]=JSON.stringify(v)}catch{say('Device storage is full')}};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+let col=load('col',[]),want=load('want',[]),tags=load('tags',{}),tab='home',scanner;
+const MOODS={Cozy:/folk|acoustic|soul|jazz|bossa|country|easy|vocal|ballad|soft rock/i,Moody:/blues|trip hop|ambient|downtempo|post.punk|goth|new wave|shoegaze|dark|classical/i,Bright:/pop|funk|disco|reggae|ska|latin|boogie|swing/i,Intense:/metal|punk|hard rock|techno|hardcore|drum n bass|industrial|thrash|grunge/i};
+const moodsOf=r=>tags[r.id]||Object.keys(MOODS).filter(m=>MOODS[m].test([...r.g,...r.s].join(' ')));
+async function api(path,params={},method='GET'){
+  const q=new URLSearchParams({...params,token:load('token','')});
+  const r=await fetch(`https://api.discogs.com${path}?${q}`,{method});
+  if(!r.ok)throw Error(r.status==401?'Discogs rejected the token':r.status==429?'Too many requests, wait a minute':'Discogs error '+r.status);
+  return r.json();
+}
+const user=async()=>(await api('/oauth/identity')).username;
+const slim=x=>{const b=x.basic_information;return{id:b.id,t:b.title,a:(b.artists?.[0]?.name||'').replace(/ \(\d+\)$/,''),y:b.year,img:b.cover_image,g:b.genres||[],s:b.styles||[]}};
+async function all(path,key){
+  const out=[];let page=1,pages=1;
+  do{const j=await api(path,{per_page:100,page,sort:'added',sort_order:'desc'});pages=j.pagination.pages;out.push(...j[key].map(slim));say(`Syncing page ${page} of ${pages}`);page++}while(page<=pages);
+  return out;
+}
+async function sync(){
+  try{say('Connecting');const u=await user();
+    col=await all(`/users/${u}/collection/folders/0/releases`,'releases');
+    want=await all(`/users/${u}/wants`,'wants');
+    save('col',col);save('want',want);show('home');say(`${col.length} records synced`);
+  }catch(e){say(e.message)}
+}
+const card=(r,cls='')=>`<button class="item ${cls}" data-id="${r.id}"><img loading="lazy" src="${esc(r.img)}" alt=""><div>${esc(r.t)}<br><small>${esc(r.a)}</small></div></button>`;
+const grid=rs=>`<div class="grid">${rs.map(r=>card(r)).join('')}</div>`;
+const row=(title,html)=>`<h2>${title}</h2><div class="row">${html||'<small>Nothing here yet</small>'}</div>`;
+function groups(f,cls){
+  const m=new Map();col.forEach(r=>[r[f]].flat().forEach(k=>{if(!m.has(k))m.set(k,[]);m.get(k).push(r)}));
+  return[...m].sort((a,b)=>b[1].length-a[1].length).slice(0,20).map(([k,v])=>`<button class="item ${cls}" data-f="${f}" data-k="${esc(k)}"><img loading="lazy" src="${esc(v[0].img)}" alt=""><div>${esc(k)} (${v.length})</div></button>`).join('');
+}
+const home=()=>col.length?`<p><button data-act="flow">Open carousel</button> <button data-act="sync">Sync</button></p>`+row('Recently added',col.slice(0,20).map(r=>card(r)).join(''))+row('Genres',groups('g',''))+row('Artists',groups('a','round'))+row('Wishlist',want.map(r=>card(r)).join('')):'<p>Add your Discogs token under Settings to load your collection.</p>';
+const views={
+  home:()=>`<input id="q" type="search" placeholder="Search your collection"><div id="res">${home()}</div>`,
+  scan:()=>`<h2>Scan a barcode</h2><div id="cam"></div><button data-act="cam">Start camera</button><h2>Or type it</h2><input id="code" placeholder="Barcode or catalogue number"><button data-act="find">Find record</button><div id="hits"></div>`,
+  spin:()=>`<h2>Listening session</h2><div class="row">${[...Object.keys(MOODS),'Random spin'].map(x=>`<button data-mood="${x}">${x}</button>`).join('')}</div><div id="picks"></div>`,
+  set:()=>`<h2>Discogs account</h2><input id="token" type="password" placeholder="Personal access token" value="${esc(load('token',''))}"><button data-act="link">Save and sync</button><p><a href="https://www.discogs.com/settings/developers" target="_blank">Get your token from Discogs</a></p><button data-act="forget">Remove my data from this device</button>`
+};
+function show(t){
+  stopScan();tab=t;say('');$('main').innerHTML=views[t]();
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('sel',b.dataset.tab==t));
+}
+async function find(code){
+  if(!code)return;
+  try{say('Searching');const n=code.replace(/[\s-]/g,''),bar=/^\d{8,14}$/.test(n);
+    const j=await api('/database/search',{type:'release',per_page:20,[bar?'barcode':'catno']:bar?n:code});
+    say('');$('#hits').innerHTML=j.results.map(h=>`<p><img src="${esc(h.thumb)}" width="60" alt=""> ${esc(h.title)}<br><small>${esc([h.year,h.country,h.catno,h.format?.join(' ')].filter(Boolean).join(', '))}</small><br><button data-add="${h.id}">Add to collection</button></p>`).join('')||'<p>No match. Try the catalogue number on the spine or label.</p>';
+  }catch(e){say(e.message)}
+}
+async function add(id){
+  if(col.some(r=>r.id==id)&&!confirm('You already own this pressing. Add another copy?'))return;
+  try{const u=await user();await api(`/users/${u}/collection/folders/1/releases/${id}`,{},'POST');await sync();say('Added to your Discogs collection')}catch(e){say(e.message)}
+}
+async function startScan(){
+  if(scanner)return;
+  try{scanner=new Html5Qrcode('cam');await scanner.start({facingMode:'environment'},{fps:10,qrbox:{width:250,height:130}},c=>{stopScan();$('#code').value=c;find(c)})}
+  catch{scanner=null;say('Camera unavailable. Allow camera access and try again.')}
+}
+function stopScan(){const s=scanner;scanner=null;s?.stop().then(()=>s.clear()).catch(()=>{})}
+function spin(mood){
+  const one=mood=='Random spin',pool=col.filter(r=>one||moodsOf(r).includes(mood));
+  const picks=pool.sort(()=>Math.random()-.5).slice(0,one?1:4);
+  $('#picks').innerHTML=picks.length?`<h2>${mood}</h2>`+grid(picks):'<p>No records match this yet. Open a record to give it a mood.</p>';
+}
+const byId=id=>[...col,...want].find(r=>r.id==id);
+function detail(id){
+  const r=byId(id),d=$('dialog'),on=moodsOf(r);
+  d.innerHTML=`<img src="${esc(r.img)}" alt=""><h2>${esc(r.t)}</h2><p>${esc(r.a)} ${r.y||''}<br><small>${esc([...r.g,...r.s].join(', '))}</small></p>${Object.keys(MOODS).map(m=>`<button data-tag="${m}" data-r="${id}" aria-pressed="${on.includes(m)}" class="${on.includes(m)?'sel':''}">${m}</button> `).join('')}<p><a href="https://www.discogs.com/release/${r.id}" target="_blank">Open on Discogs</a></p><button data-act="shut">Close</button>`;
+  if(!d.open)d.showModal();
+}
+function flow(on){
+  if(on&&!col.length)return;
+  $('#flow').classList.toggle('on',on);
+  if(on){$('#track').innerHTML=col.map(r=>`<img loading="lazy" src="${esc(r.img)}" data-id="${r.id}" alt="${esc(r.t)}">`).join('');$('#track').scrollLeft=0;tilt()}
+}
+function tilt(){
+  const t=$('#track'),mid=t.scrollLeft+t.clientWidth/2,still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  let best,min=1e9;
+  for(const i of t.children){const d=(i.offsetLeft+i.offsetWidth/2-mid)/i.offsetWidth,a=Math.abs(d);
+    i.style.transform=still?'':`rotateY(${Math.max(-1,Math.min(1,d))*-48}deg) scale(${1-Math.min(a,1)*.18})`;
+    i.style.zIndex=99999-Math.round(a*10);if(a<min){min=a;best=i}}
+  if(best){const r=byId(best.dataset.id);$('#now').textContent=`${r.a}: ${r.t}`}
+}
+const step=d=>$('#track').scrollBy({left:d*innerHeight*.48,behavior:'smooth'});
+$('#track').onscroll=tilt;
+$('#track').addEventListener('wheel',e=>{if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){e.preventDefault();step(Math.sign(e.deltaY))}},{passive:false});
+onkeydown=e=>{if(!$('#flow').classList.contains('on'))return;if(e.key=='ArrowRight')step(1);if(e.key=='ArrowLeft')step(-1);if(e.key=='Escape')flow(false)};
+const acts={flow:()=>flow(true),close:()=>flow(false),shut:()=>$('dialog').close(),sync,cam:startScan,find:()=>find($('#code').value.trim()),
+  link:()=>{save('token',$('#token').value.trim());sync()},
+  forget:()=>{if(confirm('Remove your token and cached collection?')){localStorage.clear();location.reload()}}};
+document.onclick=e=>{
+  const el=e.target.closest('[data-id],[data-k],[data-act],[data-tab],[data-add],[data-mood],[data-tag]');if(!el)return;
+  const d=el.dataset;
+  if(d.tab)show(d.tab);else if(d.tag){const s=new Set(moodsOf(byId(d.r)));s.has(d.tag)?s.delete(d.tag):s.add(d.tag);tags[d.r]=[...s];save('tags',tags);detail(d.r)}
+  else if(d.id)detail(d.id);else if(d.add)add(d.add);else if(d.mood)spin(d.mood);
+  else if(d.k!==undefined)$('#res').innerHTML=`<h2>${esc(d.k)}</h2>`+grid(col.filter(r=>[r[d.f]].flat().includes(d.k)));
+  else acts[d.act]?.();
+};
+document.oninput=e=>{if(e.target.id!='q')return;const v=e.target.value.toLowerCase();$('#res').innerHTML=v?grid(col.filter(r=>(r.t+' '+r.a).toLowerCase().includes(v))):home()};
+$('nav').innerHTML=[['home','Home','<path d="M4 11l8-7 8 7v9H4z"/>'],['scan','Scan','<path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M8 9v6M12 9v6M16 9v6"/>'],['spin','Spin','<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/>'],['set','Settings','<path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="17" r="2"/>']].map(([t,n,p])=>`<button data-tab="${t}"><svg viewBox="0 0 24 24">${p}</svg>${n}</button>`).join('');
+show('home');
+const phoneSideways=matchMedia('(orientation:landscape) and (max-height:600px) and (pointer:coarse)');
+phoneSideways.onchange=()=>flow(phoneSideways.matches&&tab!='scan');
+if(phoneSideways.matches)flow(true);
+navigator.serviceWorker?.register('sw.js');
+</script></html>
