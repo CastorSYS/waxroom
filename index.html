@@ -23,10 +23,11 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke
 #msg{position:fixed;bottom:80px;left:16px;color:var(--acc)}
 #flow{position:fixed;inset:0;background:#000;z-index:2;display:none;flex-direction:column;justify-content:center;text-align:center;overflow:hidden}
 #flow.on{display:flex}
-#track{display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;padding:4vh calc(50% - 5vh);scrollbar-width:none}
-.lp{position:relative;flex:0 0 10vh;height:66vh;scroll-snap-align:center}
+#track{display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;padding:11vh calc(50% - 5vh) 3vh;scrollbar-width:none}
+.lp{position:relative;flex:0 0 10vh;height:60vh;scroll-snap-align:center}
 .face,.spine{position:absolute;top:0;height:100%}
-.face{left:5vh;width:66vh;object-fit:cover;background:var(--card);transform-origin:0 50%}
+.face{left:5vh;width:60vh;object-fit:cover;background:var(--card);transform-origin:0 50%}
+.top{position:absolute;top:0;left:5vh;width:60vh;height:4vh;transform-origin:0 30vh;background-image:linear-gradient(#0000 38%,#0a0a0a 38% 62%,#0000 62%)}
 .spine{left:3vh;width:4vh;writing-mode:vertical-rl;display:flex;justify-content:space-between;align-items:center;padding:2vh 0;font-size:2.2vh;white-space:nowrap;overflow:hidden}
 .spine b{max-inline-size:72%;overflow:hidden;text-overflow:ellipsis}
 #close,#dice{position:absolute;top:10px;right:10px}#dice{right:auto;left:10px}
@@ -119,7 +120,7 @@ const views={
   lib:()=>`<h2>${flt.a?esc(flt.a):'All records'}</h2><div class="row"><select data-sort aria-label="Sort">${Object.entries(SORTS).map(([v,[n]])=>`<option value="${v}" ${order==v?'selected':''}>${n}</option>`).join('')}</select>${Object.keys(FILTERS).map(options).join('')}</div><div id="list"></div>`,
   spin:()=>`<h2>Listening session</h2><p id="size">${size(count)}</p><input id="count" type="range" min="1" max="8" value="${count}" aria-label="Number of records"><div class="moods">${[...Object.keys(MOODS),'Any mood'].map(x=>`<button data-mood="${x}">${x}</button>`).join('')}</div><div id="picks"></div>`,
   spins:()=>'<h2>My spins</h2>'+(log.slice(0,100).map(x=>{const r=byId(x.id);return r?`<button class="line" data-id="${x.id}"><img src="${esc(r.img)}" alt=""><span>${esc(r.t)}<br><small>${new Date(x.t).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}, ${esc(r.a)}</small></span></button>`:''}).join('')||'<p>Nothing logged yet. Open a record and tap I played this.</p>'),
-  set:()=>`<h2>Discogs account</h2><input id="token" type="password" placeholder="Personal access token" value="${esc(load('token',''))}"><button data-act="link">Save and sync</button><p><a href="https://www.discogs.com/settings/developers" target="_blank">Get your token from Discogs</a></p><button data-act="forget">Remove my data from this device</button><p><small>Waxroom 1.7.1</small></p>`
+  set:()=>`<h2>Discogs account</h2><input id="token" type="password" placeholder="Personal access token" value="${esc(load('token',''))}"><button data-act="link">Save and sync</button><p><a href="https://www.discogs.com/settings/developers" target="_blank">Get your token from Discogs</a></p><button data-act="forget">Remove my data from this device</button><p><small>Waxroom 1.7.2</small></p>`
 };
 function show(t){
   stopScan();tab=t;say('');$('main').innerHTML=views[t]();
@@ -270,7 +271,7 @@ function flow(on){
   $('#flow').classList.toggle('on',on);
   if(!on)return;
   const t=$('#track');
-  t.innerHTML=[...col].sort((a,b)=>a.a.localeCompare(b.a)).map(r=>`<div class="lp" data-id="${r.id}"><img class="face" loading="lazy" src="${esc(r.img)}" alt="${esc(r.t)}"><span class="spine" style="background:hsl(${r.id*47%360} 22% 30%)"><b>${esc(r.a)} • ${esc(r.t)}</b><small>${esc(r.c)}</small></span></div>`).join('');
+  t.innerHTML=[...col].sort((a,b)=>a.a.localeCompare(b.a)).map(r=>`<div class="lp" data-id="${r.id}"><img class="face" loading="lazy" src="${esc(r.img)}" alt="${esc(r.t)}"><span class="spine" style="background:hsl(${r.id*47%360} 22% 30%)"><b>${esc(r.a)} • ${esc(r.t)}</b><small>${esc(r.c)}</small></span><i class="top" style="background-color:hsl(${r.id*47%360} 22% 45%)"></i></div>`).join('');
   t.scrollLeft=Math.floor(col.length/2)*slot();tilt();
 }
 const slot=()=>$('#track').children[0].offsetWidth;
@@ -283,9 +284,10 @@ function tilt(){
   [...k].forEach((e,i)=>{
     if(moved)e.style.zIndex=k.length-Math.abs(i-n);
     const d=Math.max(-1,Math.min(1,i-pos));if(e.d===d)return;e.d=d;
-    const[face,spine]=e.children,x=`translateX(${d*11}vh)`;
-    face.style.transform=`${x} perspective(260vh) rotateY(${90+d*16}deg)${d>0?' translateX(66vh) scaleX(-1)':''}`;
+    const[face,spine,top]=e.children,x=`translateX(${d*11}vh) perspective(260vh) rotateX(-14deg)`,turn=`${x} rotateY(${90+d*16}deg)`;
+    face.style.transform=turn+(d>0?' translateX(60vh) scaleX(-1)':'');
     spine.style.transform=x;
+    top.style.transform=`${turn} translateY(-30vh) rotateX(90deg) translateY(28vh)`;
   });
   const r=byId(k[n].dataset.id),label=`${r.a}: ${r.t}`,now=$('#now');
   if(now.textContent!==label){now.textContent=label;now.animate?.([{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],250)}
