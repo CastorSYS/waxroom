@@ -3,6 +3,9 @@ Personal vinyl collection app linked to Discogs. Runs in the browser and install
 Your Discogs token stays on your device. Never commit it to this repository.
 
 ## Versions
+### 1.7
+- Carousel: covers turn smoothly as you slide; the centred record lifts forward
+
 ### 1.6.2
 - Fix: sync error, scanning and artist pages (broken in 1.6.1)
 - Artist photos load more gently, to stay within Discogs limits

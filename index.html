@@ -23,17 +23,12 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke
 #msg{position:fixed;bottom:80px;left:16px;color:var(--acc)}
 #flow{position:fixed;inset:0;background:#000;z-index:2;display:none;flex-direction:column;justify-content:center;text-align:center;overflow:hidden}
 #flow.on{display:flex}
-#track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding:4vh calc(50% - 5.5vh);scrollbar-width:none}
+#track{display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;padding:4vh calc(50% - 5.5vh);scrollbar-width:none}
 .lp{position:relative;flex:0 0 11vh;height:66vh;scroll-snap-align:center}
-.face,.spine{position:absolute;top:0;height:100%;transition:transform .25s}
-.face{width:66vh;object-fit:cover;background:var(--card)}
-.spine{width:4vh;writing-mode:vertical-rl;display:flex;justify-content:space-between;align-items:center;padding:2vh 0;font-size:2.2vh;white-space:nowrap;overflow:hidden}
+.face,.spine{position:absolute;top:0;height:100%;will-change:transform}
+.face{left:-27.5vh;width:66vh;object-fit:cover;background:var(--card);box-shadow:0 0 4vh #000}
+.spine{left:3.5vh;width:4vh;writing-mode:vertical-rl;display:flex;justify-content:space-between;align-items:center;padding:2vh 0;font-size:2.2vh;white-space:nowrap;overflow:hidden}
 .spine b{max-inline-size:72%;overflow:hidden;text-overflow:ellipsis}
-.l .spine{left:0;transform:translateX(-30vh)}
-.l .face{left:4vh;transform-origin:left;transform:translateX(-30vh) perspective(1200px) rotateY(68deg)}
-.r .spine{right:0;transform:translateX(30vh)}
-.r .face{right:4vh;transform-origin:right;transform:translateX(30vh) perspective(1200px) rotateY(-68deg)}
-.c .face{left:-27.5vh}.c .spine{display:none}
 #close,#dice{position:absolute;top:10px;right:10px}#dice{right:auto;left:10px}
 dialog{width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;background:#000;color:inherit;padding:16px max(16px,calc(50% - 320px))}
 .sleeve{position:relative;width:min(68vw,320px);aspect-ratio:1;margin:14px 0}
@@ -124,7 +119,7 @@ const views={
   lib:()=>`<h2>${flt.a?esc(flt.a):'All records'}</h2><div class="row"><select data-sort aria-label="Sort">${Object.entries(SORTS).map(([v,[n]])=>`<option value="${v}" ${order==v?'selected':''}>${n}</option>`).join('')}</select>${Object.keys(FILTERS).map(options).join('')}</div><div id="list"></div>`,
   spin:()=>`<h2>Listening session</h2><p id="size">${size(count)}</p><input id="count" type="range" min="1" max="8" value="${count}" aria-label="Number of records"><div class="moods">${[...Object.keys(MOODS),'Any mood'].map(x=>`<button data-mood="${x}">${x}</button>`).join('')}</div><div id="picks"></div>`,
   spins:()=>'<h2>My spins</h2>'+(log.slice(0,100).map(x=>{const r=byId(x.id);return r?`<button class="line" data-id="${x.id}"><img src="${esc(r.img)}" alt=""><span>${esc(r.t)}<br><small>${new Date(x.t).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}, ${esc(r.a)}</small></span></button>`:''}).join('')||'<p>Nothing logged yet. Open a record and tap I played this.</p>'),
-  set:()=>`<h2>Discogs account</h2><input id="token" type="password" placeholder="Personal access token" value="${esc(load('token',''))}"><button data-act="link">Save and sync</button><p><a href="https://www.discogs.com/settings/developers" target="_blank">Get your token from Discogs</a></p><button data-act="forget">Remove my data from this device</button><p><small>Waxroom 1.6.2</small></p>`
+  set:()=>`<h2>Discogs account</h2><input id="token" type="password" placeholder="Personal access token" value="${esc(load('token',''))}"><button data-act="link">Save and sync</button><p><a href="https://www.discogs.com/settings/developers" target="_blank">Get your token from Discogs</a></p><button data-act="forget">Remove my data from this device</button><p><small>Waxroom 1.7</small></p>`
 };
 function show(t){
   stopScan();tab=t;say('');$('main').innerHTML=views[t]();
@@ -279,14 +274,25 @@ function flow(on){
   t.scrollLeft=Math.floor(col.length/2)*slot();tilt();
 }
 const slot=()=>$('#track').children[0].offsetWidth;
+let frame=0;
 function tilt(){
-  const t=$('#track'),k=[...t.children];if(!k.length||!slot())return;
-  const n=Math.max(0,Math.min(k.length-1,Math.round(t.scrollLeft/slot())));
-  k.forEach((e,i)=>{e.className='lp '+(i<n?'l':i>n?'r':'c');e.style.zIndex=k.length-Math.abs(i-n)});
-  const r=byId(k[n].dataset.id);$('#now').textContent=`${r.a}: ${r.t}`;
+  frame=0;
+  const t=$('#track'),k=t.children,w=k.length&&slot();if(!w)return;
+  const raw=t.scrollLeft/w,n=Math.max(0,Math.min(k.length-1,Math.round(raw)));
+  const pos=matchMedia('(prefers-reduced-motion:reduce)').matches?n:raw,moved=+k[n].style.zIndex!==k.length;
+  [...k].forEach((e,i)=>{
+    if(moved)e.style.zIndex=k.length-Math.abs(i-n);
+    const d=Math.max(-1,Math.min(1,i-pos));if(e.d===d)return;e.d=d;
+    const a=Math.abs(d),[face,spine]=e.children;
+    face.style.transform=`translateX(${d*19}vh) perspective(1200px) rotateY(${d*-68}deg) scale(${1.1-a*.1})`;
+    spine.style.transform=`translateX(${d*33.5}vh) scaleY(${1+a*.1})`;
+    spine.style.opacity=a;
+  });
+  const r=byId(k[n].dataset.id),label=`${r.a}: ${r.t}`,now=$('#now');
+  if(now.textContent!==label){now.textContent=label;now.animate?.([{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],250)}
 }
 const step=d=>$('#track').scrollBy({left:d*slot(),behavior:'smooth'});
-$('#track').onscroll=tilt;
+$('#track').onscroll=()=>{frame=frame||requestAnimationFrame(tilt)};
 $('#track').addEventListener('wheel',e=>{if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){e.preventDefault();step(Math.sign(e.deltaY))}},{passive:false});
 onkeydown=e=>{if(!$('#flow').classList.contains('on'))return;if(e.key=='ArrowRight')step(1);if(e.key=='ArrowLeft')step(-1);if(e.key=='Escape')flow(false)};
 const acts={seeall:seeAll,bio:()=>{const x=artists[who];x.open=!x.open;$('#biotext').classList.toggle('clamp',!x.open);$('[data-act=bio]').textContent=x.open?'Read less':'Read more'},queue:()=>{ses=ses||{mood:'My own',ids:[]};if(!ses.ids.includes(cur.id))ses.ids.push(cur.id);saveSes();$('[data-act=queue]').textContent='In your session ✓'},lib:()=>{flt={};show('lib')},dice:()=>$('#track').scrollTo({left:Math.floor(Math.random()*col.length)*slot(),behavior:'smooth'}),random:()=>{const r=rnd(col);if(r)detail(r.id)},more:()=>pick(ses.ids.length),done:()=>{ses.ids.forEach(logSpin);ses=null;save('ses',null);$('#picks').innerHTML='<p>Session logged. See it under My spins on Home.</p>'},played:()=>{logSpin(cur.id);$('[data-act=played]').textContent=`I played this (${plays[cur.id]})`},flow:()=>flow(true),close:()=>flow(false),shut:()=>$('dialog').close(),sync,cam:startScan,find:()=>{const c=$('#code').value.trim();if(!batchOn)find(c);else if(seen.has(c))say('Already in the batch');else collect(c)},
