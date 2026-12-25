@@ -124,7 +124,7 @@ const views={
   lib:()=>`<h2>${flt.a?esc(flt.a):'All records'}</h2><div class="row"><select data-sort aria-label="Sort">${Object.entries(SORTS).map(([v,[n]])=>`<option value="${v}" ${order==v?'selected':''}>${n}</option>`).join('')}</select>${Object.keys(FILTERS).map(options).join('')}</div><div id="list"></div>`,
   spin:()=>`<h2>Listening session</h2><p id="size">${size(count)}</p><input id="count" type="range" min="1" max="8" value="${count}" aria-label="Number of records"><div class="moods">${[...Object.keys(MOODS),'Any mood'].map(x=>`<button data-mood="${x}">${x}</button>`).join('')}</div><div id="picks"></div>`,
   spins:()=>'<h2>My spins</h2>'+(log.slice(0,100).map(x=>{const r=byId(x.id);return r?`<button class="line" data-id="${x.id}"><img src="${esc(r.img)}" alt=""><span>${esc(r.t)}<br><small>${new Date(x.t).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}, ${esc(r.a)}</small></span></button>`:''}).join('')||'<p>Nothing logged yet. Open a record and tap I played this.</p>'),
-  set:()=>`<h2>Discogs account</h2><input id="token" type="password" placeholder="Personal access token" value="${esc(load('token',''))}"><button data-act="link">Save and sync</button><p><a href="https://www.discogs.com/settings/developers" target="_blank">Get your token from Discogs</a></p><button data-act="forget">Remove my data from this device</button><p><small>Waxroom 1.6.1</small></p>`
+  set:()=>`<h2>Discogs account</h2><input id="token" type="password" placeholder="Personal access token" value="${esc(load('token',''))}"><button data-act="link">Save and sync</button><p><a href="https://www.discogs.com/settings/developers" target="_blank">Get your token from Discogs</a></p><button data-act="forget">Remove my data from this device</button><p><small>Waxroom 1.6.2</small></p>`
 };
 function show(t){
   stopScan();tab=t;say('');$('main').innerHTML=views[t]();
@@ -184,8 +184,9 @@ async function loadPics(){
   if(picBusy||!load('token',''))return;picBusy=true;
   for(const el of [...document.querySelectorAll('button.round')]){
     const n=el.dataset.k;if(n in pics)continue;
-    try{savePic(n,await api('/artists/'+await artistId(n)))}catch(e){if(/Too many/.test(e.message))break;continue}
+    try{savePic(n,await api('/artists/'+await artistId(n)))}catch(e){if(/error 404/.test(e.message))continue;break}
     document.querySelectorAll('button.round').forEach(x=>{if(x.dataset.k==n&&pics[n])x.querySelector('img').src=pics[n]});
+    await new Promise(r=>setTimeout(r,3000));
   }
   picBusy=false;
 }
@@ -225,6 +226,38 @@ async function seeAll(){
   const n=who,x=artists[n];if(x.busy)return;x.all=x.busy=true;drawArtist();
   try{while(x.page<x.pages&&who==n){await fetchPage(x);drawArtist()}}catch(e){say(e.message)}
   x.busy=false;if(who==n)drawArtist();
+}
+let batchOn=false,adding=false,batch=load('batch',[]);const seen=new Set(batch.map(b=>b.code));
+const press=h=>[h.year,h.country,h.catno,h.format?.join(' ')].filter(Boolean).join(', ');
+async function search(code){
+  const n=code.replace(/[\s-]/g,''),bar=/^\d{8,14}$/.test(n);
+  const j=await api('/database/search',{type:'release',per_page:20,[bar?'barcode':'catno']:bar?n:code});
+  const lp=h=>h.format?.includes('Vinyl')?1:0;
+  return j.results.sort((a,b)=>lp(b)-lp(a));
+}
+const put=(u,id,kind)=>kind=='want'?api(`/users/${u}/wants/${id}`,{},'PUT'):api(`/users/${u}/collection/folders/1/releases/${id}`,{},'POST');
+async function addWant(id){
+  try{await put(await user(),id,'want');await sync();say('Added to your Discogs wishlist')}catch(e){say(e.message)}
+}
+async function collect(code){
+  if(!code||seen.has(code))return;seen.add(code);
+  try{say('Searching '+code);const hits=await search(code);
+    if(!hits.length){say('No match for '+code);return}
+    batch.push({code,i:0,hits:hits.slice(0,10).map(h=>({id:h.id,title:h.title,thumb:h.thumb,info:press(h)}))});
+    save('batch',batch);drawBatch();navigator.vibrate?.(80);say('Added to the batch');
+  }catch(e){setTimeout(()=>seen.delete(code),5000);say(e.message)}
+}
+function drawBatch(){
+  const el=$('#batch');if(!el)return;
+  el.innerHTML=batch.length?`<h2>Batch (${batch.length})</h2>`+batch.map((b,i)=>{const h=b.hits[b.i];return`<div class="line"><img src="${esc(h.thumb)}" alt=""><span class="grow">${esc(h.title)}<br><select data-press="${i}" aria-label="Pressing">${b.hits.map((p,n)=>`<option value="${n}" ${n==b.i?'selected':''}>${esc(p.info)}</option>`).join('')}</select>${col.some(r=>r.id==h.id)?'<br><small class="badge">Already in your collection</small>':''}</span><button data-unbatch="${i}" aria-label="Remove">✕</button></div>`}).join('')+'<p><button class="sel" data-act="batchcol">Add all to collection</button> <button data-act="batchwant">Add all to wishlist</button></p>':'';
+}
+async function addBatch(kind){
+  if(adding||!batch.length)return;adding=true;stopScan();let done=0;
+  try{const u=await user();
+    while(batch.length){const b=batch[0];await put(u,b.hits[b.i].id,kind);batch.shift();seen.delete(b.code);save('batch',batch);drawBatch();say(`${++done} added`)}
+    await sync();say(`${done} added to your Discogs ${kind=='want'?'wishlist':'collection'}`);
+  }catch(e){say(`${done} added, ${batch.length} left. ${e.message}`)}
+  adding=false;
 }
 function similar(r){
   const m=moodsOf(r),both=(a,b)=>a.filter(v=>b.includes(v)).length;
