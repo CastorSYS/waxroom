@@ -3,6 +3,10 @@ Personal vinyl collection app linked to Discogs. Runs in the browser and install
 Your Discogs token stays on your device. Never commit it to this repository.
 
 ## Versions
+### 1.6.1
+- Artist page: new order, Biography with Read more, latest five releases with See more
+- Artists on Home show their photo instead of a record cover
+
 ### 1.6
 - Batch scanning: scan several records, choose pressings, add them in one go
 - Add to wishlist from scan results; vinyl pressings listed first
