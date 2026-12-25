@@ -3,6 +3,9 @@ Personal vinyl collection app linked to Discogs. Runs in the browser and install
 Your Discogs token stays on your device. Never commit it to this repository.
 
 ## Versions
+### 1.7.1
+- Carousel: the centre record shows its spine; covers open out to either side as you slide
+
 ### 1.7
 - Carousel: covers turn smoothly as you slide; the centred record lifts forward
 
