@@ -3,6 +3,9 @@ Personal vinyl collection app linked to Discogs. Runs in the browser and install
 Your Discogs token stays on your device. Never commit it to this repository.
 
 ## Versions
+### 1.5
+- Artist pages: photo, biography, members, your records, wishlist and discography
+
 ### 1.4.1
 - Fix: album covers too large on Home; back to the 1.0 size
 
@@ -28,7 +31,6 @@ Your Discogs token stays on your device. Never commit it to this repository.
 - Discogs sync, barcode and catalogue number lookup, moods, installable app
 
 ## Planned
-- 1.5 Artist pages: biography, your records, discography
 - 1.6 Scanning: batch mode, add to wishlist
 
 ## Not planned for now

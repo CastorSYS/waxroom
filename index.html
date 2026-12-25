@@ -50,6 +50,8 @@ button.line{flex:1;width:100%;background:none;padding:0;border-radius:0}
 select{font:inherit;color:inherit;background:var(--card);border:0;border-radius:99px;padding:10px 12px;flex:none;max-width:60vw}
 .az{position:sticky;top:env(safe-area-inset-top,0px);z-index:1;display:flex;gap:4px;overflow-x:auto;background:#000;padding:6px 0}
 .az button{flex:none;padding:6px 13px}#list h2{scroll-margin-top:60px}.badge{color:var(--acc)}
+a.line{color:inherit;text-decoration:none}.portrait{width:96px;height:96px;border-radius:50%;object-fit:cover}
+summary{cursor:pointer;color:var(--acc);margin:12px 0}details p{white-space:pre-line}
 </style>
 <header><h1>Waxroom</h1></header><main></main><p id="msg" role="status"></p><nav></nav>
 <div id="flow"><button id="dice" data-act="dice">Surprise me</button><button id="close" data-act="close">Close</button><div id="track"></div><p id="now"></p></div><dialog></dialog>
@@ -117,10 +119,11 @@ const home=()=>col.length?`<div class="row"><button data-act="lib">All records</
 const views={
   home:()=>`<input id="q" type="search" placeholder="Search your collection"><div id="res">${home()}</div>`,
   scan:()=>`<h2>Scan a barcode</h2><div id="cam"></div><button data-act="cam">Start camera</button><h2>Or type it</h2><input id="code" placeholder="Barcode or catalogue number"><button data-act="find">Find record</button><div id="hits"></div>`,
+  artist:()=>`<h2>${esc(who)}</h2>`+[['In your collection',col],['On your wishlist',want]].map(([n,l])=>{const m=l.filter(r=>r.a==who);return m.length?row(n,m.map(r=>card(r)).join('')):''}).join('')+'<div id="artist"><p>Loading from Discogs</p></div>',
   lib:()=>`<h2>${flt.a?esc(flt.a):'All records'}</h2><div class="row"><select data-sort aria-label="Sort">${Object.entries(SORTS).map(([v,[n]])=>`<option value="${v}" ${order==v?'selected':''}>${n}</option>`).join('')}</select>${Object.keys(FILTERS).map(options).join('')}</div><div id="list"></div>`,
   spin:()=>`<h2>Listening session</h2><p id="size">${size(count)}</p><input id="count" type="range" min="1" max="8" value="${count}" aria-label="Number of records"><div class="moods">${[...Object.keys(MOODS),'Any mood'].map(x=>`<button data-mood="${x}">${x}</button>`).join('')}</div><div id="picks"></div>`,
   spins:()=>'<h2>My spins</h2>'+(log.slice(0,100).map(x=>{const r=byId(x.id);return r?`<button class="line" data-id="${x.id}"><img src="${esc(r.img)}" alt=""><span>${esc(r.t)}<br><small>${new Date(x.t).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}, ${esc(r.a)}</small></span></button>`:''}).join('')||'<p>Nothing logged yet. Open a record and tap I played this.</p>'),
-  set:()=>`<h2>Discogs account</h2><input id="token" type="password" placeholder="Personal access token" value="${esc(load('token',''))}"><button data-act="link">Save and sync</button><p><a href="https://www.discogs.com/settings/developers" target="_blank">Get your token from Discogs</a></p><button data-act="forget">Remove my data from this device</button><p><small>Waxroom 1.4.1</small></p>`
+  set:()=>`<h2>Discogs account</h2><input id="token" type="password" placeholder="Personal access token" value="${esc(load('token',''))}"><button data-act="link">Save and sync</button><p><a href="https://www.discogs.com/settings/developers" target="_blank">Get your token from Discogs</a></p><button data-act="forget">Remove my data from this device</button><p><small>Waxroom 1.5</small></p>`
 };
 function show(t){
   stopScan();tab=t;say('');$('main').innerHTML=views[t]();
@@ -170,13 +173,42 @@ function pane(name){
   const j=info[cur.id];
   $('#pane').innerHTML=name=='Notes'||j?PANES[name](cur,j)||'<p>Discogs lists nothing here.</p>':'<p>Loading from Discogs</p>';
 }
+let who='';const artists={};
+const bio=t=>(t||'').replace(/\[url=[^\]]*\]|\[\/url\]|\[\/?[biu]\]|\[[almrg]=?\d+\]/g,'').replace(/\[[al]=([^\]]+)\]/g,'$1').replace(/ \(\d+\)/g,'');
+async function openArtist(name){
+  who=name;show('artist');scrollTo(0,0);
+  try{
+    if(!artists[name]){
+      const id=(await api('/releases/'+[...col,...want].find(r=>r.a==name).id)).artists[0].id;
+      const[a,d]=await Promise.all([api('/artists/'+id),api(`/artists/${id}/releases`,{sort:'year',per_page:100})]);
+      artists[name]={a,id,list:d.releases,page:1,pages:d.pagination.pages};
+    }
+    if(who==name)drawArtist();
+  }catch(e){if(who==name&&$('#artist'))$('#artist').textContent=e.message}
+}
+function drawArtist(){
+  const el=$('#artist'),x=artists[who];if(!el||!x)return;
+  const owned=new Map(col.filter(r=>r.a==who).map(r=>[r.t.toLowerCase(),r.id])),wanted=new Set(want.filter(r=>r.a==who).map(r=>r.t.toLowerCase()));
+  const img=x.a.images?.[0]?.uri150,text=bio(x.a.profile);
+  const list=x.list.filter(m=>m.role=='Main').map(m=>{
+    const k=m.title.toLowerCase(),id=owned.get(k);
+    const inner=`<img loading="lazy" src="${esc(m.thumb)}" alt=""><span>${esc(m.title)}<br><small>${m.year||''} <b class="badge">${id?'In your collection':wanted.has(k)?'Wanted':''}</b></small></span>`;
+    return id?`<button class="line" data-id="${id}">${inner}</button>`:`<a class="line" target="_blank" href="https://www.discogs.com/${m.type}/${m.id}">${inner}</a>`;
+  }).join('');
+  el.innerHTML=(img?`<img class="portrait" src="${esc(img)}" alt="">`:'')+(text?`<details><summary>Biography</summary><p>${esc(text)}</p></details>`:'')+(x.a.members?.length?`<p><small>Members: ${esc(x.a.members.map(m=>m.name.replace(/ \(\d+\)$/,'')).join(', '))}</small></p>`:'')+`<h2>Discography</h2>${list||'<p>Discogs lists nothing here yet.</p>'}${x.page<x.pages?'<p><button data-act="moreart">Load more</button></p>':''}`;
+}
+async function moreArtist(){
+  const n=who,x=artists[n];$('[data-act=moreart]').disabled=true;
+  try{const d=await api(`/artists/${x.id}/releases`,{sort:'year',per_page:100,page:x.page+1});x.list.push(...d.releases);x.page++}catch(e){say(e.message)}
+  if(who==n)drawArtist();
+}
 function similar(r){
   const m=moodsOf(r),both=(a,b)=>a.filter(v=>b.includes(v)).length;
   return col.filter(x=>x.id!=r.id).map(x=>[x,(x.a==r.a?3:0)+2*both(x.s,r.s)+both(x.g,r.g)+both(moodsOf(x),m)]).filter(p=>p[1]>1).sort((a,b)=>b[1]-a[1]).slice(0,8).map(p=>card(p[0])).join('');
 }
 function detail(id){
   const r=cur=byId(id),d=$('dialog'),on=moodsOf(r);
-  d.innerHTML=`<button data-act="shut" aria-label="Back">←</button><div class="sleeve"><div class="disc"></div><img src="${esc(r.img)}" alt=""></div><h2>${esc(r.t)}</h2><p>${esc(r.a)}</p><p>${[r.y,...r.g,...r.s].filter(Boolean).map(x=>`<span class="chip">${esc(x)}</span>`).join('')}</p><p>${Object.keys(MOODS).map(m=>`<button data-tag="${m}" data-r="${id}" class="${on.includes(m)?'sel':''}">${m}</button> `).join('')}</p><p>${Object.keys(PANES).map(p=>`<button data-pane="${p}">${p}</button> `).join('')}</p><div id="pane"></div><p>${col.some(x=>x.id==id)?`<button data-act="queue">${ses?.ids.includes(r.id)?'In your session ✓':'Add to session'}</button> `:''}<button data-act="played">I played this (${plays[id]||0})</button> <a href="https://www.discogs.com/release/${r.id}" target="_blank">Open on Discogs</a></p>${(x=>x?`<h2>More like this</h2><div class="row">${x}</div>`:'')(similar(r))}`;
+  d.innerHTML=`<button data-act="shut" aria-label="Back">←</button><div class="sleeve"><div class="disc"></div><img src="${esc(r.img)}" alt=""></div><h2>${esc(r.t)}</h2><p><button data-artist="${esc(r.a)}">${esc(r.a)} ›</button></p><p>${[r.y,...r.g,...r.s].filter(Boolean).map(x=>`<span class="chip">${esc(x)}</span>`).join('')}</p><p>${Object.keys(MOODS).map(m=>`<button data-tag="${m}" data-r="${id}" class="${on.includes(m)?'sel':''}">${m}</button> `).join('')}</p><p>${Object.keys(PANES).map(p=>`<button data-pane="${p}">${p}</button> `).join('')}</p><div id="pane"></div><p>${col.some(x=>x.id==id)?`<button data-act="queue">${ses?.ids.includes(r.id)?'In your session ✓':'Add to session'}</button> `:''}<button data-act="played">I played this (${plays[id]||0})</button> <a href="https://www.discogs.com/release/${r.id}" target="_blank">Open on Discogs</a></p>${(x=>x?`<h2>More like this</h2><div class="row">${x}</div>`:'')(similar(r))}`;
   if(!d.open)d.showModal();
   d.scrollTop=0;pane('Tracks');
   if(!info[id])api('/releases/'+id).then(j=>{info[id]=j;if(cur.id==id)pane('Tracks')}).catch(e=>$('#pane').textContent=e.message);
@@ -200,15 +232,15 @@ const step=d=>$('#track').scrollBy({left:d*slot(),behavior:'smooth'});
 $('#track').onscroll=tilt;
 $('#track').addEventListener('wheel',e=>{if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){e.preventDefault();step(Math.sign(e.deltaY))}},{passive:false});
 onkeydown=e=>{if(!$('#flow').classList.contains('on'))return;if(e.key=='ArrowRight')step(1);if(e.key=='ArrowLeft')step(-1);if(e.key=='Escape')flow(false)};
-const acts={queue:()=>{ses=ses||{mood:'My own',ids:[]};if(!ses.ids.includes(cur.id))ses.ids.push(cur.id);saveSes();$('[data-act=queue]').textContent='In your session ✓'},lib:()=>{flt={};show('lib')},dice:()=>$('#track').scrollTo({left:Math.floor(Math.random()*col.length)*slot(),behavior:'smooth'}),random:()=>{const r=rnd(col);if(r)detail(r.id)},more:()=>pick(ses.ids.length),done:()=>{ses.ids.forEach(logSpin);ses=null;save('ses',null);$('#picks').innerHTML='<p>Session logged. See it under My spins on Home.</p>'},played:()=>{logSpin(cur.id);$('[data-act=played]').textContent=`I played this (${plays[cur.id]})`},flow:()=>flow(true),close:()=>flow(false),shut:()=>$('dialog').close(),sync,cam:startScan,find:()=>find($('#code').value.trim()),
+const acts={moreart:moreArtist,queue:()=>{ses=ses||{mood:'My own',ids:[]};if(!ses.ids.includes(cur.id))ses.ids.push(cur.id);saveSes();$('[data-act=queue]').textContent='In your session ✓'},lib:()=>{flt={};show('lib')},dice:()=>$('#track').scrollTo({left:Math.floor(Math.random()*col.length)*slot(),behavior:'smooth'}),random:()=>{const r=rnd(col);if(r)detail(r.id)},more:()=>pick(ses.ids.length),done:()=>{ses.ids.forEach(logSpin);ses=null;save('ses',null);$('#picks').innerHTML='<p>Session logged. See it under My spins on Home.</p>'},played:()=>{logSpin(cur.id);$('[data-act=played]').textContent=`I played this (${plays[cur.id]})`},flow:()=>flow(true),close:()=>flow(false),shut:()=>$('dialog').close(),sync,cam:startScan,find:()=>find($('#code').value.trim()),
   link:()=>{save('token',$('#token').value.trim());sync()},
   forget:()=>{if(confirm('Remove your token and cached collection?')){localStorage.clear();location.reload()}}};
 document.onclick=e=>{
-  const el=e.target.closest('[data-id],[data-k],[data-act],[data-tab],[data-add],[data-mood],[data-tag],[data-pane],[data-swap],[data-drop],[data-az]');if(!el)return;
+  const el=e.target.closest('[data-id],[data-k],[data-act],[data-tab],[data-add],[data-mood],[data-tag],[data-pane],[data-swap],[data-drop],[data-az],[data-artist]');if(!el)return;
   const d=el.dataset;
   if(d.tab)show(d.tab);else if(d.tag){const s=new Set(moodsOf(byId(d.r)));s.has(d.tag)?s.delete(d.tag):s.add(d.tag);tags[d.r]=[...s];save('tags',tags);el.classList.toggle('sel')}
   else if(d.pane)pane(d.pane);else if(d.id)detail(d.id);else if(d.add)add(d.add);else if(d.mood)build(d.mood);else if(d.swap)pick(+d.swap);else if(d.drop){ses.ids.splice(+d.drop,1);saveSes()}
-  else if(d.az)document.getElementById('az'+d.az).scrollIntoView({behavior:'smooth'});else if(d.k!==undefined){flt={[d.f]:d.k};show('lib')}
+  else if(d.artist){$('dialog').close();flow(false);openArtist(d.artist)}else if(d.f=='a')openArtist(d.k);else if(d.az)document.getElementById('az'+d.az).scrollIntoView({behavior:'smooth'});else if(d.k!==undefined){flt={[d.f]:d.k};show('lib')}
   else acts[d.act]?.();
 };
 document.oninput=e=>{const n=e.target.dataset.note;if(n){notes[n]=e.target.value;save('notes',notes)}if(e.target.id=='count'){count=+e.target.value;$('#size').textContent=size(count)}if(e.target.id!='q')return;const v=e.target.value.toLowerCase();$('#res').innerHTML=v?grid(col.filter(r=>(r.t+' '+r.a).toLowerCase().includes(v))):home()};
