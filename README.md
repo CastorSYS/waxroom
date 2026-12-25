@@ -3,6 +3,9 @@ Personal vinyl collection app linked to Discogs. Runs in the browser and install
 Your Discogs token stays on your device. Never commit it to this repository.
 
 ## Versions
+### 1.4.1
+- Fix: album covers too large on Home; back to the 1.0 size
+
 ### 1.4
 - Record page: More like this, from your own collection
 - Add to session from any record you own

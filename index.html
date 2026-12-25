@@ -13,7 +13,7 @@ input{width:100%;margin:4px 0}textarea{width:100%;border-radius:14px}a{color:var
 .sel{background:var(--acc);color:#fff}
 .row{display:flex;gap:12px;overflow-x:auto;padding:3px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px}
-.item{flex:0 0 150px;background:none;padding:0;text-align:left;font-size:.8rem;align-self:start;border-radius:0}
+.item{flex:0 0 130px;min-width:0;overflow-wrap:anywhere;background:none;padding:0;text-align:left;font-size:.8rem;align-self:start;border-radius:0}
 .item img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:6px;background:var(--card)}
 .round{text-align:center}.round img{border-radius:50%}
 nav{position:fixed;bottom:8px;left:12px;right:12px;display:flex;background:#1b1b1bee;border-radius:40px;padding:4px}
@@ -42,7 +42,7 @@ dialog{width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;b
 @keyframes out{from{transform:none}}
 .chip{display:inline-block;border:1px solid #555;border-radius:99px;padding:4px 12px;margin:0 6px 6px 0;font-size:.8rem;text-decoration:none}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
-.row>button{flex:none}.moods{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.row>button:not(.item){flex:none}.moods{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
 input[type=range]{accent-color:var(--acc);background:none;padding:0}
 .line{display:flex;align-items:center;gap:10px;margin:8px 0;text-align:left}
 button.line{flex:1;width:100%;background:none;padding:0;border-radius:0}
@@ -120,7 +120,7 @@ const views={
   lib:()=>`<h2>${flt.a?esc(flt.a):'All records'}</h2><div class="row"><select data-sort aria-label="Sort">${Object.entries(SORTS).map(([v,[n]])=>`<option value="${v}" ${order==v?'selected':''}>${n}</option>`).join('')}</select>${Object.keys(FILTERS).map(options).join('')}</div><div id="list"></div>`,
   spin:()=>`<h2>Listening session</h2><p id="size">${size(count)}</p><input id="count" type="range" min="1" max="8" value="${count}" aria-label="Number of records"><div class="moods">${[...Object.keys(MOODS),'Any mood'].map(x=>`<button data-mood="${x}">${x}</button>`).join('')}</div><div id="picks"></div>`,
   spins:()=>'<h2>My spins</h2>'+(log.slice(0,100).map(x=>{const r=byId(x.id);return r?`<button class="line" data-id="${x.id}"><img src="${esc(r.img)}" alt=""><span>${esc(r.t)}<br><small>${new Date(x.t).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}, ${esc(r.a)}</small></span></button>`:''}).join('')||'<p>Nothing logged yet. Open a record and tap I played this.</p>'),
-  set:()=>`<h2>Discogs account</h2><input id="token" type="password" placeholder="Personal access token" value="${esc(load('token',''))}"><button data-act="link">Save and sync</button><p><a href="https://www.discogs.com/settings/developers" target="_blank">Get your token from Discogs</a></p><button data-act="forget">Remove my data from this device</button><p><small>Waxroom 1.4</small></p>`
+  set:()=>`<h2>Discogs account</h2><input id="token" type="password" placeholder="Personal access token" value="${esc(load('token',''))}"><button data-act="link">Save and sync</button><p><a href="https://www.discogs.com/settings/developers" target="_blank">Get your token from Discogs</a></p><button data-act="forget">Remove my data from this device</button><p><small>Waxroom 1.4.1</small></p>`
 };
 function show(t){
   stopScan();tab=t;say('');$('main').innerHTML=views[t]();
