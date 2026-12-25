@@ -3,6 +3,10 @@ Personal vinyl collection app linked to Discogs. Runs in the browser and install
 Your Discogs token stays on your device. Never commit it to this repository.
 
 ## Versions
+### 1.6
+- Batch scanning: scan several records, choose pressings, add them in one go
+- Add to wishlist from scan results; vinyl pressings listed first
+
 ### 1.5
 - Artist pages: photo, biography, members, your records, wishlist and discography
 
@@ -29,9 +33,6 @@ Your Discogs token stays on your device. Never commit it to this repository.
 
 ### 1.0
 - Discogs sync, barcode and catalogue number lookup, moods, installable app
-
-## Planned
-- 1.6 Scanning: batch mode, add to wishlist
 
 ## Not planned for now
 Cover photo recognition, album stories and a news feed need paid services or a server.
