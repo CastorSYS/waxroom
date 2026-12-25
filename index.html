@@ -42,6 +42,14 @@ dialog{width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;b
 @keyframes out{from{transform:none}}
 .chip{display:inline-block;border:1px solid #555;border-radius:99px;padding:4px 12px;margin:0 6px 6px 0;font-size:.8rem;text-decoration:none}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.row>button{flex:none}.moods{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+input[type=range]{accent-color:var(--acc);background:none;padding:0}
+.line{display:flex;align-items:center;gap:10px;margin:8px 0;text-align:left}
+button.line{flex:1;width:100%;background:none;padding:0;border-radius:0}
+.line img{width:56px;height:56px;object-fit:cover;border-radius:6px}
+select{font:inherit;color:inherit;background:var(--card);border:0;border-radius:99px;padding:10px 12px;flex:none;max-width:60vw}
+.az{position:sticky;top:env(safe-area-inset-top,0px);z-index:1;display:flex;gap:4px;overflow-x:auto;background:#000;padding:6px 0}
+.az button{flex:none;padding:6px 13px}#list h2{scroll-margin-top:60px}.badge{color:var(--acc)}
 </style>
 <header><h1>Waxroom</h1></header><main></main><p id="msg" role="status"></p><nav></nav>
 <div id="flow"><button id="dice" data-act="dice">Surprise me</button><button id="close" data-act="close">Close</button><div id="track"></div><p id="now"></p></div><dialog></dialog>
@@ -62,7 +70,7 @@ async function api(path,params={},method='GET'){
   return r.json();
 }
 const user=async()=>(await api('/oauth/identity')).username;
-const slim=x=>{const b=x.basic_information;return{id:b.id,t:b.title,a:(b.artists?.[0]?.name||'').replace(/ \(\d+\)$/,''),y:b.year,img:b.cover_image,c:b.labels?.[0]?.catno,g:b.genres||[],s:b.styles||[]}};
+const slim=x=>{const b=x.basic_information;return{id:b.id,t:b.title,a:(b.artists?.[0]?.name||'').replace(/ \(\d+\)$/,''),y:b.year,img:b.cover_image,c:b.labels?.[0]?.catno,l:(b.labels?.[0]?.name||'').replace(/ \(\d+\)$/,''),f:x.folder_id,g:b.genres||[],s:b.styles||[]}};
 async function all(path,key){
   const out=[];let page=1,pages=1;
   do{const j=await api(path,{per_page:100,page,sort:'added',sort_order:'desc'});pages=j.pagination.pages;out.push(...j[key].map(slim));say(`Syncing page ${page} of ${pages}`);page++}while(page<=pages);
@@ -72,26 +80,51 @@ async function sync(){
   try{say('Connecting');const u=await user();
     col=await all(`/users/${u}/collection/folders/0/releases`,'releases');
     want=await all(`/users/${u}/wants`,'wants');
-    save('col',col);save('want',want);show('home');say(`${col.length} records synced`);
+    folders=(await api(`/users/${u}/collection/folders`)).folders;save('folders',folders);save('col',col);save('want',want);show('home');say(`${col.length} records synced`);
   }catch(e){say(e.message)}
 }
-const card=(r,cls='')=>`<button class="item ${cls}" data-id="${r.id}"><img loading="lazy" src="${esc(r.img)}" alt=""><div>${esc(r.t)}<br><small>${esc(r.a)}</small></div></button>`;
+const card=(r,cls='',note='')=>`<button class="item ${cls}" data-id="${r.id}"><img loading="lazy" src="${esc(r.img)}" alt=""><div>${esc(r.t)}<br><small>${esc(r.a)}</small><br><small class="badge">${note}</small></div></button>`;
 const grid=rs=>`<div class="grid">${rs.map(r=>card(r)).join('')}</div>`;
 const row=(title,html)=>`<h2>${title}</h2><div class="row">${html||'<small>Nothing here yet</small>'}</div>`;
 function groups(f,cls){
   const m=new Map();col.forEach(r=>[r[f]].flat().forEach(k=>{if(!m.has(k))m.set(k,[]);m.get(k).push(r)}));
   return[...m].sort((a,b)=>b[1].length-a[1].length).slice(0,20).map(([k,v])=>`<button class="item ${cls}" data-f="${f}" data-k="${esc(k)}"><img loading="lazy" src="${esc(v[0].img)}" alt=""><div>${esc(k)} (${v.length})</div></button>`).join('');
 }
-const home=()=>col.length?`<p><button data-act="flow">Open carousel</button> <button data-act="sync">Sync</button></p>`+row('Recently added',col.slice(0,20).map(r=>card(r)).join(''))+row('Genres',groups('g',''))+row('Artists',groups('a','round'))+row('Wishlist',want.map(r=>card(r)).join('')):'<p>Add your Discogs token under Settings to load your collection.</p>';
+let folders=load('folders',[]),flt={},order='artist';
+const FILTERS={g:'Genre',s:'Style',l:'Label',d:'Decade',f:'Folder'};
+const SORTS={artist:['Artist',(a,b)=>a.a.localeCompare(b.a)||a.t.localeCompare(b.t)],title:['Title',(a,b)=>a.t.localeCompare(b.t)],year:['Oldest first',(a,b)=>(a.y||9999)-(b.y||9999)],added:['Recently added',()=>0]};
+const vals=(r,f)=>(f=='d'?[r.y?Math.floor(r.y/10)*10+'s':'']:[r[f]].flat()).filter(Boolean).map(String);
+const fname=(f,k)=>f=='f'?folders.find(x=>x.id==k)?.name||k:k;
+function chips(f){
+  const m=new Map();col.forEach(r=>vals(r,f).forEach(k=>m.set(k,(m.get(k)||0)+1)));
+  return[...m].sort((a,b)=>b[1]-a[1]).slice(0,20).map(([k,n])=>`<button data-f="${f}" data-k="${esc(k)}">${esc(fname(f,k))} (${n})</button>`).join('');
+}
+function anniversaries(){
+  const now=new Date().getFullYear();
+  return col.filter(r=>r.y&&now>r.y&&(now-r.y)%5==0).map(r=>card(r,'',`${now-r.y} years in ${now}`)).join('');
+}
+const options=f=>`<select data-flt="${f}" aria-label="${FILTERS[f]}"><option value="">${FILTERS[f]}: all</option>${[...new Set(col.flatMap(r=>vals(r,f)))].sort().map(k=>`<option value="${esc(k)}" ${flt[f]==k?'selected':''}>${esc(fname(f,k))}</option>`).join('')}</select>`;
+function drawAll(){
+  const el=$('#list');if(!el)return;
+  const rs=col.filter(r=>Object.entries(flt).every(([f,k])=>!k||vals(r,f).includes(k))).sort(SORTS[order][1]);
+  const count=`<p><small>${rs.length} record${rs.length==1?'':'s'}</small></p>`;
+  if(order!='artist'&&order!='title'){el.innerHTML=count+grid(rs);return}
+  const m=new Map();
+  rs.forEach(r=>{let k=((order=='title'?r.t:r.a)||'#').normalize('NFD')[0].toUpperCase();if(!/[A-Z]/.test(k))k='#';if(!m.has(k))m.set(k,[]);m.get(k).push(r)});
+  el.innerHTML=count+`<div class="az">${[...m.keys()].map(k=>`<button data-az="${k}">${k}</button>`).join('')}</div>`+[...m].map(([k,v])=>`<h2 id="az${k}">${k}</h2>${grid(v)}`).join('');
+}
+const home=()=>col.length?`<div class="row"><button data-act="lib">All records</button><button data-tab="spin">Listening session</button><button data-act="random">Random record</button><button data-tab="spins">My spins</button></div><p><button data-act="flow">Open carousel</button> <button data-act="sync">Sync</button></p>`+(a=>a&&row('Anniversaries',a))(anniversaries())+row('Recently added',col.slice(0,20).map(r=>card(r)).join(''))+row('Genres',groups('g',''))+row('Artists',groups('a','round'))+row('Styles',chips('s'))+row('Labels',chips('l'))+row('Discogs folders',chips('f'))+row('Wishlist',want.map(r=>card(r)).join('')):'<p>Add your Discogs token under Settings to load your collection.</p>';
 const views={
   home:()=>`<input id="q" type="search" placeholder="Search your collection"><div id="res">${home()}</div>`,
   scan:()=>`<h2>Scan a barcode</h2><div id="cam"></div><button data-act="cam">Start camera</button><h2>Or type it</h2><input id="code" placeholder="Barcode or catalogue number"><button data-act="find">Find record</button><div id="hits"></div>`,
-  spin:()=>`<h2>Listening session</h2><div class="row">${[...Object.keys(MOODS),'Random spin'].map(x=>`<button data-mood="${x}">${x}</button>`).join('')}</div><div id="picks"></div>`,
-  set:()=>`<h2>Discogs account</h2><input id="token" type="password" placeholder="Personal access token" value="${esc(load('token',''))}"><button data-act="link">Save and sync</button><p><a href="https://www.discogs.com/settings/developers" target="_blank">Get your token from Discogs</a></p><button data-act="forget">Remove my data from this device</button>`
+  lib:()=>`<h2>${flt.a?esc(flt.a):'All records'}</h2><div class="row"><select data-sort aria-label="Sort">${Object.entries(SORTS).map(([v,[n]])=>`<option value="${v}" ${order==v?'selected':''}>${n}</option>`).join('')}</select>${Object.keys(FILTERS).map(options).join('')}</div><div id="list"></div>`,
+  spin:()=>`<h2>Listening session</h2><p id="size">${size(count)}</p><input id="count" type="range" min="1" max="8" value="${count}" aria-label="Number of records"><div class="moods">${[...Object.keys(MOODS),'Any mood'].map(x=>`<button data-mood="${x}">${x}</button>`).join('')}</div><div id="picks"></div>`,
+  spins:()=>'<h2>My spins</h2>'+(log.slice(0,100).map(x=>{const r=byId(x.id);return r?`<button class="line" data-id="${x.id}"><img src="${esc(r.img)}" alt=""><span>${esc(r.t)}<br><small>${new Date(x.t).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}, ${esc(r.a)}</small></span></button>`:''}).join('')||'<p>Nothing logged yet. Open a record and tap I played this.</p>'),
+  set:()=>`<h2>Discogs account</h2><input id="token" type="password" placeholder="Personal access token" value="${esc(load('token',''))}"><button data-act="link">Save and sync</button><p><a href="https://www.discogs.com/settings/developers" target="_blank">Get your token from Discogs</a></p><button data-act="forget">Remove my data from this device</button><p><small>Waxroom 1.4</small></p>`
 };
 function show(t){
   stopScan();tab=t;say('');$('main').innerHTML=views[t]();
-  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('sel',b.dataset.tab==t));
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('sel',b.dataset.tab==t));drawSes();drawAll();
 }
 async function find(code){
   if(!code)return;
@@ -110,10 +143,21 @@ async function startScan(){
   catch{scanner=null;say('Camera unavailable. Allow camera access and try again.')}
 }
 function stopScan(){const s=scanner;scanner=null;s?.stop().then(()=>s.clear()).catch(()=>{})}
-function spin(mood){
-  const one=mood=='Random spin',pool=col.filter(r=>one||moodsOf(r).includes(mood));
-  const picks=pool.sort(()=>Math.random()-.5).slice(0,one?1:4);
-  $('#picks').innerHTML=picks.length?`<h2>${mood}</h2>`+grid(picks):'<p>No records match this yet. Open a record to give it a mood.</p>';
+const log=load('log',[]);let ses=load('ses',null),count=3;
+const rnd=a=>a[Math.random()*a.length|0];
+const size=n=>{const m=n*40;return`${n} record${n>1?'s':''}, about ${m>=60?(m/60|0)+' h ':''}${m%60?m%60+' min':''}`};
+function logSpin(id){plays[id]=(plays[id]||0)+1;log.unshift({id:+id,t:Date.now()});save('plays',plays);save('log',log)}
+const pool=m=>col.filter(r=>(!MOODS[m]||moodsOf(r).includes(m))&&!ses.ids.includes(r.id));
+function pick(i){const r=rnd(pool(ses.mood));if(r)ses.ids[i]=r.id;else say('No other record matches this mood');saveSes()}
+function build(mood){
+  ses={mood,ids:[]};
+  while(ses.ids.length<count){const r=rnd(pool(mood));if(!r)break;ses.ids.push(r.id)}
+  saveSes();
+}
+function saveSes(){save('ses',ses);drawSes()}
+function drawSes(){
+  const el=$('#picks');if(!el||!ses)return;
+  el.innerHTML=`<h2>${ses.mood} session</h2><p><small>${ses.ids.length?size(ses.ids.length):'No records yet. Open a record to give it a mood.'}</small></p>`+ses.ids.map((id,i)=>{const r=byId(id);return r?`<div class="line"><button class="line" data-id="${id}"><img src="${esc(r.img)}" alt=""><span>${esc(r.a)}<br><small>${esc(r.t)}</small></span></button><button data-swap="${i}" aria-label="Swap">↻</button><button data-drop="${i}" aria-label="Remove">✕</button></div>`:''}).join('')+`<p><button data-act="more">Add record</button> ${ses.ids.length?'<button class="sel" data-act="done">Mark as played</button>':''}</p>`;
 }
 const byId=id=>[...col,...want].find(r=>r.id==id);
 const info={},plays=load('plays',{}),notes=load('notes',{});let cur;
@@ -126,9 +170,13 @@ function pane(name){
   const j=info[cur.id];
   $('#pane').innerHTML=name=='Notes'||j?PANES[name](cur,j)||'<p>Discogs lists nothing here.</p>':'<p>Loading from Discogs</p>';
 }
+function similar(r){
+  const m=moodsOf(r),both=(a,b)=>a.filter(v=>b.includes(v)).length;
+  return col.filter(x=>x.id!=r.id).map(x=>[x,(x.a==r.a?3:0)+2*both(x.s,r.s)+both(x.g,r.g)+both(moodsOf(x),m)]).filter(p=>p[1]>1).sort((a,b)=>b[1]-a[1]).slice(0,8).map(p=>card(p[0])).join('');
+}
 function detail(id){
   const r=cur=byId(id),d=$('dialog'),on=moodsOf(r);
-  d.innerHTML=`<button data-act="shut" aria-label="Back">←</button><div class="sleeve"><div class="disc"></div><img src="${esc(r.img)}" alt=""></div><h2>${esc(r.t)}</h2><p>${esc(r.a)}</p><p>${[r.y,...r.g,...r.s].filter(Boolean).map(x=>`<span class="chip">${esc(x)}</span>`).join('')}</p><p>${Object.keys(MOODS).map(m=>`<button data-tag="${m}" data-r="${id}" class="${on.includes(m)?'sel':''}">${m}</button> `).join('')}</p><p>${Object.keys(PANES).map(p=>`<button data-pane="${p}">${p}</button> `).join('')}</p><div id="pane"></div><p><button data-act="played">I played this (${plays[id]||0})</button> <a href="https://www.discogs.com/release/${r.id}" target="_blank">Open on Discogs</a></p>`;
+  d.innerHTML=`<button data-act="shut" aria-label="Back">←</button><div class="sleeve"><div class="disc"></div><img src="${esc(r.img)}" alt=""></div><h2>${esc(r.t)}</h2><p>${esc(r.a)}</p><p>${[r.y,...r.g,...r.s].filter(Boolean).map(x=>`<span class="chip">${esc(x)}</span>`).join('')}</p><p>${Object.keys(MOODS).map(m=>`<button data-tag="${m}" data-r="${id}" class="${on.includes(m)?'sel':''}">${m}</button> `).join('')}</p><p>${Object.keys(PANES).map(p=>`<button data-pane="${p}">${p}</button> `).join('')}</p><div id="pane"></div><p>${col.some(x=>x.id==id)?`<button data-act="queue">${ses?.ids.includes(r.id)?'In your session ✓':'Add to session'}</button> `:''}<button data-act="played">I played this (${plays[id]||0})</button> <a href="https://www.discogs.com/release/${r.id}" target="_blank">Open on Discogs</a></p>${(x=>x?`<h2>More like this</h2><div class="row">${x}</div>`:'')(similar(r))}`;
   if(!d.open)d.showModal();
   d.scrollTop=0;pane('Tracks');
   if(!info[id])api('/releases/'+id).then(j=>{info[id]=j;if(cur.id==id)pane('Tracks')}).catch(e=>$('#pane').textContent=e.message);
@@ -152,18 +200,19 @@ const step=d=>$('#track').scrollBy({left:d*slot(),behavior:'smooth'});
 $('#track').onscroll=tilt;
 $('#track').addEventListener('wheel',e=>{if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){e.preventDefault();step(Math.sign(e.deltaY))}},{passive:false});
 onkeydown=e=>{if(!$('#flow').classList.contains('on'))return;if(e.key=='ArrowRight')step(1);if(e.key=='ArrowLeft')step(-1);if(e.key=='Escape')flow(false)};
-const acts={dice:()=>$('#track').scrollTo({left:Math.floor(Math.random()*col.length)*slot(),behavior:'smooth'}),played:()=>{plays[cur.id]=(plays[cur.id]||0)+1;save('plays',plays);$('[data-act=played]').textContent=`I played this (${plays[cur.id]})`},flow:()=>flow(true),close:()=>flow(false),shut:()=>$('dialog').close(),sync,cam:startScan,find:()=>find($('#code').value.trim()),
+const acts={queue:()=>{ses=ses||{mood:'My own',ids:[]};if(!ses.ids.includes(cur.id))ses.ids.push(cur.id);saveSes();$('[data-act=queue]').textContent='In your session ✓'},lib:()=>{flt={};show('lib')},dice:()=>$('#track').scrollTo({left:Math.floor(Math.random()*col.length)*slot(),behavior:'smooth'}),random:()=>{const r=rnd(col);if(r)detail(r.id)},more:()=>pick(ses.ids.length),done:()=>{ses.ids.forEach(logSpin);ses=null;save('ses',null);$('#picks').innerHTML='<p>Session logged. See it under My spins on Home.</p>'},played:()=>{logSpin(cur.id);$('[data-act=played]').textContent=`I played this (${plays[cur.id]})`},flow:()=>flow(true),close:()=>flow(false),shut:()=>$('dialog').close(),sync,cam:startScan,find:()=>find($('#code').value.trim()),
   link:()=>{save('token',$('#token').value.trim());sync()},
   forget:()=>{if(confirm('Remove your token and cached collection?')){localStorage.clear();location.reload()}}};
 document.onclick=e=>{
-  const el=e.target.closest('[data-id],[data-k],[data-act],[data-tab],[data-add],[data-mood],[data-tag],[data-pane]');if(!el)return;
+  const el=e.target.closest('[data-id],[data-k],[data-act],[data-tab],[data-add],[data-mood],[data-tag],[data-pane],[data-swap],[data-drop],[data-az]');if(!el)return;
   const d=el.dataset;
   if(d.tab)show(d.tab);else if(d.tag){const s=new Set(moodsOf(byId(d.r)));s.has(d.tag)?s.delete(d.tag):s.add(d.tag);tags[d.r]=[...s];save('tags',tags);el.classList.toggle('sel')}
-  else if(d.pane)pane(d.pane);else if(d.id)detail(d.id);else if(d.add)add(d.add);else if(d.mood)spin(d.mood);
-  else if(d.k!==undefined)$('#res').innerHTML=`<h2>${esc(d.k)}</h2>`+grid(col.filter(r=>[r[d.f]].flat().includes(d.k)));
+  else if(d.pane)pane(d.pane);else if(d.id)detail(d.id);else if(d.add)add(d.add);else if(d.mood)build(d.mood);else if(d.swap)pick(+d.swap);else if(d.drop){ses.ids.splice(+d.drop,1);saveSes()}
+  else if(d.az)document.getElementById('az'+d.az).scrollIntoView({behavior:'smooth'});else if(d.k!==undefined){flt={[d.f]:d.k};show('lib')}
   else acts[d.act]?.();
 };
-document.oninput=e=>{const n=e.target.dataset.note;if(n){notes[n]=e.target.value;save('notes',notes)}if(e.target.id!='q')return;const v=e.target.value.toLowerCase();$('#res').innerHTML=v?grid(col.filter(r=>(r.t+' '+r.a).toLowerCase().includes(v))):home()};
+document.oninput=e=>{const n=e.target.dataset.note;if(n){notes[n]=e.target.value;save('notes',notes)}if(e.target.id=='count'){count=+e.target.value;$('#size').textContent=size(count)}if(e.target.id!='q')return;const v=e.target.value.toLowerCase();$('#res').innerHTML=v?grid(col.filter(r=>(r.t+' '+r.a).toLowerCase().includes(v))):home()};
+document.onchange=e=>{const d=e.target.dataset;if(d.flt)flt[d.flt]=e.target.value;else if('sort' in d)order=e.target.value;else return;drawAll()};
 $('nav').innerHTML=[['home','Home','<path d="M4 11l8-7 8 7v9H4z"/>'],['scan','Scan','<path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M8 9v6M12 9v6M16 9v6"/>'],['spin','Spin','<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/>'],['set','Settings','<path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="17" r="2"/>']].map(([t,n,p])=>`<button data-tab="${t}"><svg viewBox="0 0 24 24">${p}</svg>${n}</button>`).join('');
 show('home');
 const phoneSideways=matchMedia('(orientation:landscape) and (max-height:600px) and (pointer:coarse)');

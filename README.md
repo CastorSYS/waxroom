@@ -1,4 +1,34 @@
 # Waxroom
 Personal vinyl collection app linked to Discogs. Runs in the browser and installs on Android and Windows.
-Your Discogs token stays on your device. Never commit it to this repo.
+Your Discogs token stays on your device. Never commit it to this repository.
+
+## Versions
+### 1.4
+- Record page: More like this, from your own collection
+- Add to session from any record you own
+
+### 1.3
+- All records view with A to Z index, sorting and filters
+- Styles, labels and Discogs folders on Home
+- Anniversaries (every fifth year, based on the pressing year)
+
+### 1.2
+- Session builder: 1 to 8 records by mood; swap, remove or add records
+- Spin log and My spins history
+- Home shortcuts: listening session, random record, My spins
+
+### 1.1
+- Record shelf carousel, black and orange colours
+- Full-screen record page: tracks, pressing details, notes, play counter
+
+### 1.0
+- Discogs sync, barcode and catalogue number lookup, moods, installable app
+
+## Planned
+- 1.5 Artist pages: biography, your records, discography
+- 1.6 Scanning: batch mode, add to wishlist
+
+## Not planned for now
+Cover photo recognition, album stories and a news feed need paid services or a server.
+
 Barcode reading uses html5-qrcode (see LICENSE-html5-qrcode).
