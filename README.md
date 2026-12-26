@@ -3,6 +3,10 @@ Personal vinyl collection app linked to Discogs. Runs in the browser and install
 Your Discogs token stays on your device. Never commit it to this repository.
 
 ## Versions
+### 1.8
+- Anniversaries by week (Monday to Sunday), using Discogs release dates
+- Warning and confirmation before adding a record you already own
+
 ### 1.7.2
 - Carousel: viewed slightly from above, showing the top edges of the sleeves and records
 

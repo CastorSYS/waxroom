@@ -49,6 +49,7 @@ select{font:inherit;color:inherit;background:var(--card);border:0;border-radius:
 a.line{color:inherit;text-decoration:none}.portrait{width:96px;height:96px;border-radius:50%;object-fit:cover}
 .clamp{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}#biotext{white-space:pre-line;margin:0}.more{background:none;padding:8px 0;color:var(--acc)}
 .grow{flex:1;min-width:0}.grow select{width:100%;max-width:100%;margin-top:4px}
+.warn{background:#3a1e10;border:1px solid var(--acc);border-radius:12px;padding:12px}
 </style>
 <header><h1>Waxroom</h1></header><main></main><p id="msg" role="status"></p><nav></nav>
 <div id="flow"><button id="dice" data-act="dice">Surprise me</button><button id="close" data-act="close">Close</button><div id="track"></div><p id="now"></p></div><dialog></dialog>
@@ -69,7 +70,7 @@ async function api(path,params={},method='GET'){
   return r.json();
 }
 const user=async()=>(await api('/oauth/identity')).username;
-const slim=x=>{const b=x.basic_information;return{id:b.id,t:b.title,a:(b.artists?.[0]?.name||'').replace(/ \(\d+\)$/,''),y:b.year,ai:b.artists?.[0]?.id,img:b.cover_image,c:b.labels?.[0]?.catno,l:(b.labels?.[0]?.name||'').replace(/ \(\d+\)$/,''),f:x.folder_id,g:b.genres||[],s:b.styles||[]}};
+const slim=x=>{const b=x.basic_information;return{id:b.id,t:b.title,a:(b.artists?.[0]?.name||'').replace(/ \(\d+\)$/,''),y:b.year,m:b.master_id,ai:b.artists?.[0]?.id,img:b.cover_image,c:b.labels?.[0]?.catno,l:(b.labels?.[0]?.name||'').replace(/ \(\d+\)$/,''),f:x.folder_id,g:b.genres||[],s:b.styles||[]}};
 async function all(path,key){
   const out=[];let page=1,pages=1;
   do{const j=await api(path,{per_page:100,page,sort:'added',sort_order:'desc'});pages=j.pagination.pages;out.push(...j[key].map(slim));say(`Syncing page ${page} of ${pages}`);page++}while(page<=pages);
@@ -98,10 +99,36 @@ function chips(f){
   const m=new Map();col.forEach(r=>vals(r,f).forEach(k=>m.set(k,(m.get(k)||0)+1)));
   return[...m].sort((a,b)=>b[1]-a[1]).slice(0,20).map(([k,n])=>`<button data-f="${f}" data-k="${esc(k)}">${esc(fname(f,k))} (${n})</button>`).join('');
 }
-function anniversaries(){
-  const now=new Date().getFullYear();
-  return col.filter(r=>r.y&&now>r.y&&(now-r.y)%5==0).map(r=>card(r,'',`${now-r.y} years in ${now}`)).join('');
+const dates=load('dates',{});let dateBusy=false;
+const FULL=/^\d{4}-(?!00)\d\d-(?!00)\d\d$/;
+async function releaseDate(id){
+  const j=await api('/releases/'+id);
+  if(!j.master_id)return FULL.test(j.released)?j.released:'';
+  const v=await api(`/masters/${j.master_id}/versions`,{sort:'released',sort_order:'asc',per_page:100});
+  const list=[j,...v.versions].map(x=>x.released||'').filter(d=>+d.slice(0,4)>1900).sort();
+  return list.find(d=>d.startsWith(list[0].slice(0,4))&&FULL.test(d))||'';
 }
+async function loadDates(){
+  if(dateBusy||!load('token',''))return;dateBusy=true;
+  for(const r of [...col]){
+    if(r.id in dates)continue;
+    try{dates[r.id]=await releaseDate(r.id)}catch(e){if(/error 404/.test(e.message))dates[r.id]='';else break}
+    save('dates',dates);drawWeek();
+    await new Promise(done=>setTimeout(done,5000));
+  }
+  dateBusy=false;
+}
+function weekRow(){
+  const now=new Date(),mon=new Date(now.getFullYear(),now.getMonth(),now.getDate()-(now.getDay()+6)%7),end=new Date(mon.getFullYear(),mon.getMonth(),mon.getDate()+7);
+  const cards=col.flatMap(r=>{
+    if(!dates[r.id])return[];
+    const[y,m,d]=dates[r.id].split('-').map(Number);
+    const year=[mon.getFullYear(),end.getFullYear()].find(Y=>{const x=new Date(Y,m-1,d);return x>=mon&&x<end});
+    return year>y?[card(r,'',`${year-y} years this week`)]:[];
+  }).join('');
+  return row('Anniversaries this week',cards||`<small>None this week. Release dates checked: ${col.filter(r=>r.id in dates).length} of ${col.length}.</small>`);
+}
+function drawWeek(){const el=$('#week');if(el)el.innerHTML=weekRow()}
 const options=f=>`<select data-flt="${f}" aria-label="${FILTERS[f]}"><option value="">${FILTERS[f]}: all</option>${[...new Set(col.flatMap(r=>vals(r,f)))].sort().map(k=>`<option value="${esc(k)}" ${flt[f]==k?'selected':''}>${esc(fname(f,k))}</option>`).join('')}</select>`;
 function drawAll(){
   const el=$('#list');if(!el)return;
@@ -112,7 +139,7 @@ function drawAll(){
   rs.forEach(r=>{let k=((order=='title'?r.t:r.a)||'#').normalize('NFD')[0].toUpperCase();if(!/[A-Z]/.test(k))k='#';if(!m.has(k))m.set(k,[]);m.get(k).push(r)});
   el.innerHTML=count+`<div class="az">${[...m.keys()].map(k=>`<button data-az="${k}">${k}</button>`).join('')}</div>`+[...m].map(([k,v])=>`<h2 id="az${k}">${k}</h2>${grid(v)}`).join('');
 }
-const home=()=>col.length?`<div class="row"><button data-act="lib">All records</button><button data-tab="spin">Listening session</button><button data-act="random">Random record</button><button data-tab="spins">My spins</button></div><p><button data-act="flow">Open carousel</button> <button data-act="sync">Sync</button></p>`+(a=>a&&row('Anniversaries',a))(anniversaries())+row('Recently added',col.slice(0,20).map(r=>card(r)).join(''))+row('Genres',groups('g',''))+row('Artists',groups('a','round'))+row('Styles',chips('s'))+row('Labels',chips('l'))+row('Discogs folders',chips('f'))+row('Wishlist',want.map(r=>card(r)).join('')):'<p>Add your Discogs token under Settings to load your collection.</p>';
+const home=()=>col.length?`<div class="row"><button data-act="lib">All records</button><button data-tab="spin">Listening session</button><button data-act="random">Random record</button><button data-tab="spins">My spins</button></div><p><button data-act="flow">Open carousel</button> <button data-act="sync">Sync</button></p>`+'<div id="week">'+weekRow()+'</div>'+row('Recently added',col.slice(0,20).map(r=>card(r)).join(''))+row('Genres',groups('g',''))+row('Artists',groups('a','round'))+row('Styles',chips('s'))+row('Labels',chips('l'))+row('Discogs folders',chips('f'))+row('Wishlist',want.map(r=>card(r)).join('')):'<p>Add your Discogs token under Settings to load your collection.</p>';
 const views={
   home:()=>`<input id="q" type="search" placeholder="Search your collection"><div id="res">${home()}</div>`,
   scan:()=>`<h2>Scan a barcode</h2><div id="cam"></div><button data-act="cam">Start camera</button> <button data-act="mode" class="${batchOn?'sel':''}">Batch mode: ${batchOn?'on':'off'}</button><h2>Or type it</h2><input id="code" placeholder="Barcode or catalogue number"><button data-act="find">Find record</button><div id="hits"></div><div id="batch"></div>`,
@@ -120,21 +147,25 @@ const views={
   lib:()=>`<h2>${flt.a?esc(flt.a):'All records'}</h2><div class="row"><select data-sort aria-label="Sort">${Object.entries(SORTS).map(([v,[n]])=>`<option value="${v}" ${order==v?'selected':''}>${n}</option>`).join('')}</select>${Object.keys(FILTERS).map(options).join('')}</div><div id="list"></div>`,
   spin:()=>`<h2>Listening session</h2><p id="size">${size(count)}</p><input id="count" type="range" min="1" max="8" value="${count}" aria-label="Number of records"><div class="moods">${[...Object.keys(MOODS),'Any mood'].map(x=>`<button data-mood="${x}">${x}</button>`).join('')}</div><div id="picks"></div>`,
   spins:()=>'<h2>My spins</h2>'+(log.slice(0,100).map(x=>{const r=byId(x.id);return r?`<button class="line" data-id="${x.id}"><img src="${esc(r.img)}" alt=""><span>${esc(r.t)}<br><small>${new Date(x.t).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}, ${esc(r.a)}</small></span></button>`:''}).join('')||'<p>Nothing logged yet. Open a record and tap I played this.</p>'),
-  set:()=>`<h2>Discogs account</h2><input id="token" type="password" placeholder="Personal access token" value="${esc(load('token',''))}"><button data-act="link">Save and sync</button><p><a href="https://www.discogs.com/settings/developers" target="_blank">Get your token from Discogs</a></p><button data-act="forget">Remove my data from this device</button><p><small>Waxroom 1.7.2</small></p>`
+  set:()=>`<h2>Discogs account</h2><input id="token" type="password" placeholder="Personal access token" value="${esc(load('token',''))}"><button data-act="link">Save and sync</button><p><a href="https://www.discogs.com/settings/developers" target="_blank">Get your token from Discogs</a></p><button data-act="forget">Remove my data from this device</button><p><small>Waxroom 1.8</small></p>`
 };
 function show(t){
   stopScan();tab=t;say('');$('main').innerHTML=views[t]();
-  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('sel',b.dataset.tab==t));drawSes();drawAll();drawBatch();if(t=='home')loadPics();
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('sel',b.dataset.tab==t));drawSes();drawAll();drawBatch();if(t=='home')loadPics().then(loadDates);
 }
+let found=[];
 async function find(code){
   if(!code)return;
-  try{say('Searching');const j={results:await search(code)};
-    say('');$('#hits').innerHTML=j.results.map(h=>`<p><img src="${esc(h.thumb)}" width="60" alt=""> ${esc(h.title)}<br><small>${esc([h.year,h.country,h.catno,h.format?.join(' ')].filter(Boolean).join(', '))}</small><br><button data-add="${h.id}">Add to collection</button> <button data-want="${h.id}">Add to wishlist</button></p>`).join('')||'<p>No match. Try the catalogue number on the spine or label.</p>';
+  try{say('Searching');found=await search(code);say('');
+    const dup=found.map(h=>match(h)).find(Boolean);if(dup)navigator.vibrate?.([80,60,80]);
+    $('#hits').innerHTML=(dup?`<p class="warn">Already in your collection: ${esc(dup.a)} – ${esc(dup.t)}</p>`:'')+(found.map(h=>{const r=match(h);return`<p><img src="${esc(h.thumb)}" width="60" alt=""> ${esc(h.title)}<br><small>${esc(press(h))}</small>${r?`<br><small class="badge">You own ${esc(why(h,r))}</small>`:''}<br><button data-add="${h.id}">Add to collection</button> <button data-want="${h.id}">Add to wishlist</button></p>`}).join('')||'<p>No match. Try the catalogue number on the spine or label.</p>');
   }catch(e){say(e.message)}
 }
-async function add(id){
-  if(col.some(r=>r.id==id)&&!confirm('You already own this pressing. Add another copy?'))return;
-  try{const u=await user();await api(`/users/${u}/collection/folders/1/releases/${id}`,{},'POST');await sync();say('Added to your Discogs collection')}catch(e){say(e.message)}
+async function add(id,kind='col'){
+  if(adding)return;adding=true;
+  const h=found.find(h=>h.id==id)||{id,title:''};
+  try{if(await okToAdd(h,kind)){await put(await user(),id,kind);await sync();say(`Added to your Discogs ${kind=='want'?'wishlist':'collection'}`)}}catch(e){say(e.message)}
+  adding=false;
 }
 async function startScan(){
   if(scanner)return;
@@ -232,25 +263,34 @@ async function search(code){
   return j.results.sort((a,b)=>lp(b)-lp(a));
 }
 const put=(u,id,kind)=>kind=='want'?api(`/users/${u}/wants/${id}`,{},'PUT'):api(`/users/${u}/collection/folders/1/releases/${id}`,{},'POST');
-async function addWant(id){
-  try{await put(await user(),id,'want');await sync();say('Added to your Discogs wishlist')}catch(e){say(e.message)}
+const addWant=id=>add(id,'want');
+const norm=x=>(x||'').normalize('NFD').toLowerCase().replace(/\(\d+\)/g,'').replace(/[^\p{L}\p{N}]/gu,'');
+function match(h){
+  const t=norm(h.title);
+  return col.find(r=>r.id==h.id)||col.find(r=>h.master_id&&r.m==h.master_id)||(t?col.find(r=>norm(r.a+r.t)==t):undefined);
+}
+const why=(h,r)=>r.id==h.id?'this exact pressing':'another pressing'+(r.y||r.c?` (${[r.y,r.c].filter(Boolean).join(', ')})`:'');
+async function okToAdd(h,kind){
+  let r=match(h);
+  if(!r)try{const j=await api(`/users/${await user()}/collection/releases/${h.id}`);if(j.releases?.length)r={id:h.id}}catch{}
+  return!r||confirm(`Already in your collection: ${h.title||r.t||'this record'}. You own ${why(h,r)}.\n\nAre you sure you want to add it ${kind=='want'?'to your wishlist':'again'}?`);
 }
 async function collect(code){
   if(!code||seen.has(code))return;seen.add(code);
   try{say('Searching '+code);const hits=await search(code);
     if(!hits.length){say('No match for '+code);return}
-    batch.push({code,i:0,hits:hits.slice(0,10).map(h=>({id:h.id,title:h.title,thumb:h.thumb,info:press(h)}))});
-    save('batch',batch);drawBatch();navigator.vibrate?.(80);say('Added to the batch');
+    batch.push({code,i:0,hits:hits.slice(0,10).map(h=>({id:h.id,master_id:h.master_id,title:h.title,thumb:h.thumb,info:press(h)}))});
+    save('batch',batch);drawBatch();navigator.vibrate?.(80);say(match(hits[0])?'Already in your collection. Added to the batch for you to check.':'Added to the batch');
   }catch(e){setTimeout(()=>seen.delete(code),5000);say(e.message)}
 }
 function drawBatch(){
   const el=$('#batch');if(!el)return;
-  el.innerHTML=batch.length?`<h2>Batch (${batch.length})</h2>`+batch.map((b,i)=>{const h=b.hits[b.i];return`<div class="line"><img src="${esc(h.thumb)}" alt=""><span class="grow">${esc(h.title)}<br><select data-press="${i}" aria-label="Pressing">${b.hits.map((p,n)=>`<option value="${n}" ${n==b.i?'selected':''}>${esc(p.info)}</option>`).join('')}</select>${col.some(r=>r.id==h.id)?'<br><small class="badge">Already in your collection</small>':''}</span><button data-unbatch="${i}" aria-label="Remove">✕</button></div>`}).join('')+'<p><button class="sel" data-act="batchcol">Add all to collection</button> <button data-act="batchwant">Add all to wishlist</button></p>':'';
+  el.innerHTML=batch.length?`<h2>Batch (${batch.length})</h2>`+batch.map((b,i)=>{const h=b.hits[b.i];return`<div class="line"><img src="${esc(h.thumb)}" alt=""><span class="grow">${esc(h.title)}<br><select data-press="${i}" aria-label="Pressing">${b.hits.map((p,n)=>`<option value="${n}" ${n==b.i?'selected':''}>${esc(p.info)}</option>`).join('')}</select>${match(h)?'<br><small class="badge">Already in your collection</small>':''}</span><button data-unbatch="${i}" aria-label="Remove">✕</button></div>`}).join('')+'<p><button class="sel" data-act="batchcol">Add all to collection</button> <button data-act="batchwant">Add all to wishlist</button></p>':'';
 }
 async function addBatch(kind){
   if(adding||!batch.length)return;adding=true;stopScan();let done=0;
   try{const u=await user();
-    while(batch.length){const b=batch[0];await put(u,b.hits[b.i].id,kind);batch.shift();seen.delete(b.code);save('batch',batch);drawBatch();say(`${++done} added`)}
+    while(batch.length){const b=batch[0],h=b.hits[b.i];if(await okToAdd(h,kind)){await put(u,h.id,kind);done++;if(kind=='col')col.push({id:h.id,m:h.master_id,a:'',t:h.title})}batch.shift();seen.delete(b.code);save('batch',batch);drawBatch();say(`${done} added`)}
     await sync();say(`${done} added to your Discogs ${kind=='want'?'wishlist':'collection'}`);
   }catch(e){say(`${done} added, ${batch.length} left. ${e.message}`)}
   adding=false;
@@ -298,7 +338,7 @@ $('#track').addEventListener('wheel',e=>{if(Math.abs(e.deltaY)>Math.abs(e.deltaX
 onkeydown=e=>{if(!$('#flow').classList.contains('on'))return;if(e.key=='ArrowRight')step(1);if(e.key=='ArrowLeft')step(-1);if(e.key=='Escape')flow(false)};
 const acts={seeall:seeAll,bio:()=>{const x=artists[who];x.open=!x.open;$('#biotext').classList.toggle('clamp',!x.open);$('[data-act=bio]').textContent=x.open?'Read less':'Read more'},queue:()=>{ses=ses||{mood:'My own',ids:[]};if(!ses.ids.includes(cur.id))ses.ids.push(cur.id);saveSes();$('[data-act=queue]').textContent='In your session ✓'},lib:()=>{flt={};show('lib')},dice:()=>$('#track').scrollTo({left:Math.floor(Math.random()*col.length)*slot(),behavior:'smooth'}),random:()=>{const r=rnd(col);if(r)detail(r.id)},more:()=>pick(ses.ids.length),done:()=>{ses.ids.forEach(logSpin);ses=null;save('ses',null);$('#picks').innerHTML='<p>Session logged. See it under My spins on Home.</p>'},played:()=>{logSpin(cur.id);$('[data-act=played]').textContent=`I played this (${plays[cur.id]})`},flow:()=>flow(true),close:()=>flow(false),shut:()=>$('dialog').close(),sync,cam:startScan,find:()=>{const c=$('#code').value.trim();if(!batchOn)find(c);else if(seen.has(c))say('Already in the batch');else collect(c)},
   mode:()=>{batchOn=!batchOn;const b=$('[data-act=mode]');b.textContent=`Batch mode: ${batchOn?'on':'off'}`;b.classList.toggle('sel',batchOn);$('#hits').innerHTML='';stopScan()},
-  batchcol:()=>{const n=batch.filter(b=>col.some(r=>r.id==b.hits[b.i].id)).length;if(confirm(`Add ${batch.length} to your Discogs collection?`+(n?` ${n} you already own will get a second copy.`:'')))addBatch('col')},
+  batchcol:()=>{if(confirm(`Add ${batch.length} to your Discogs collection? You will be asked about any you already own.`))addBatch('col')},
   batchwant:()=>{if(confirm(`Add ${batch.length} to your Discogs wishlist?`))addBatch('want')},
   link:()=>{save('token',$('#token').value.trim());sync()},
   forget:()=>{if(confirm('Remove your token and cached collection?')){localStorage.clear();location.reload()}}};
