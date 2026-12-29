@@ -3,6 +3,9 @@ Personal vinyl collection app linked to Discogs. Runs in the browser and install
 Your Discogs token stays on your device. Never commit it to this repository.
 
 ## Versions
+### 1.9
+- Scan screen: search by artist, record name or reference (vinyl results)
+
 ### 1.8
 - Anniversaries by week (Monday to Sunday), using Discogs release dates
 - Warning and confirmation before adding a record you already own
