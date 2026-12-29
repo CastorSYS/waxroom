@@ -23,13 +23,23 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke
 #msg{position:fixed;bottom:80px;left:16px;color:var(--acc)}
 #flow{position:fixed;inset:0;background:#000;z-index:2;display:none;flex-direction:column;justify-content:center;text-align:center;overflow:hidden}
 #flow.on{display:flex}
-#track{display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;padding:11vh calc(50% - 5vh) 3vh;scrollbar-width:none}
-.lp{position:relative;flex:0 0 10vh;height:60vh;scroll-snap-align:center}
-.face,.spine{position:absolute;top:0;height:100%}
-.face{left:5vh;width:60vh;object-fit:cover;background:var(--card);transform-origin:0 50%}
-.top{position:absolute;top:0;left:5vh;width:60vh;height:4vh;transform-origin:0 30vh;background-image:linear-gradient(#0000 38%,#0a0a0a 38% 62%,#0000 62%)}
-.spine{left:3vh;width:4vh;writing-mode:vertical-rl;display:flex;justify-content:space-between;align-items:center;padding:2vh 0;font-size:2.2vh;white-space:nowrap;overflow:hidden}
+#flow{touch-action:none;user-select:none}
+#stage{position:absolute;inset:0;perspective:250vh;perspective-origin:50% 37.5%;transition:opacity .4s}
+#ring{position:absolute;left:50%;top:37.5%;transform-style:preserve-3d;transform:translateZ(-85vh) rotateX(-15deg)}
+.rec{position:absolute;transform-style:preserve-3d;cursor:pointer}.rec.gone{visibility:hidden}
+.rec img{position:absolute;left:-22vh;top:-22vh;width:44vh;height:44vh;object-fit:cover;background:var(--card);backface-visibility:hidden}
+.rec .f{transform:rotateY(90deg) translateZ(2vh)}.rec .b{transform:rotateY(-90deg) translateZ(2vh)}
+.spine,.top{position:absolute;left:-2vh;top:-22vh;width:4vh;height:44vh}
+.spine{transform:translateZ(22vh);writing-mode:vertical-rl;display:flex;justify-content:space-between;align-items:center;padding:1.5vh 0;font-size:2.2vh;white-space:nowrap;overflow:hidden}
 .spine b{max-inline-size:72%;overflow:hidden;text-overflow:ellipsis}
+.top{transform:rotateX(90deg) translateZ(22vh);background-image:linear-gradient(90deg,#0000 38%,#0a0a0a 38% 62%,#0000 62%)}
+#pick{position:absolute;left:50%;top:46%;width:66vh;height:66vh;margin:-33vh 0 0 -33vh;z-index:2;opacity:0;pointer-events:none;transform:perspective(250vh) translateY(22vh) rotateY(90deg) scale(.72);transition:transform .6s cubic-bezier(.2,.8,.2,1),opacity .25s .35s}
+#pick img{width:100%;height:100%;object-fit:cover;box-shadow:0 3vh 8vh #000}
+#flow.out #pick{opacity:1;pointer-events:auto;transform:none;transition:transform .6s cubic-bezier(.2,.8,.2,1),opacity .1s}
+#flow.out #stage{opacity:.25}
+#details{position:absolute;right:10px;bottom:10px;z-index:3;display:none}#flow.out #details{display:block}
+#now{position:absolute;left:0;right:0;bottom:1vh;margin:0;pointer-events:none}
+#close,#dice{z-index:3}
 #close,#dice{position:absolute;top:10px;right:10px}#dice{right:auto;left:10px}
 dialog{width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;background:#000;color:inherit;padding:16px max(16px,calc(50% - 320px))}
 .sleeve{position:relative;width:min(68vw,320px);aspect-ratio:1;margin:14px 0}
@@ -52,7 +62,7 @@ a.line{color:inherit;text-decoration:none}.portrait{width:96px;height:96px;borde
 .warn{background:#3a1e10;border:1px solid var(--acc);border-radius:12px;padding:12px}
 </style>
 <header><h1>Waxroom</h1></header><main></main><p id="msg" role="status"></p><nav></nav>
-<div id="flow"><button id="dice" data-act="dice">Surprise me</button><button id="close" data-act="close">Close</button><div id="track"></div><p id="now"></p></div><dialog></dialog>
+<div id="flow"><button id="dice" data-act="dice">Surprise me</button><button id="close" data-act="close">Close</button><div id="stage"><div id="ring"></div></div><div id="pick"><img alt="Selected cover"></div><button id="details" data-act="info">Details</button><p id="now"></p></div><dialog></dialog>
 <script src="html5-qrcode.min.js"></script>
 <script>
 const $=s=>document.querySelector(s);
@@ -147,7 +157,7 @@ const views={
   lib:()=>`<h2>${flt.a?esc(flt.a):'All records'}</h2><div class="row"><select data-sort aria-label="Sort">${Object.entries(SORTS).map(([v,[n]])=>`<option value="${v}" ${order==v?'selected':''}>${n}</option>`).join('')}</select>${Object.keys(FILTERS).map(options).join('')}</div><div id="list"></div>`,
   spin:()=>`<h2>Listening session</h2><p id="size">${size(count)}</p><input id="count" type="range" min="1" max="8" value="${count}" aria-label="Number of records"><div class="moods">${[...Object.keys(MOODS),'Any mood'].map(x=>`<button data-mood="${x}">${x}</button>`).join('')}</div><div id="picks"></div>`,
   spins:()=>'<h2>My spins</h2>'+(log.slice(0,100).map(x=>{const r=byId(x.id);return r?`<button class="line" data-id="${x.id}"><img src="${esc(r.img)}" alt=""><span>${esc(r.t)}<br><small>${new Date(x.t).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}, ${esc(r.a)}</small></span></button>`:''}).join('')||'<p>Nothing logged yet. Open a record and tap I played this.</p>'),
-  set:()=>`<h2>Discogs account</h2><input id="token" type="password" placeholder="Personal access token" value="${esc(load('token',''))}"><button data-act="link">Save and sync</button><p><a href="https://www.discogs.com/settings/developers" target="_blank">Get your token from Discogs</a></p><button data-act="forget">Remove my data from this device</button><p><small>Waxroom 1.9</small></p>`
+  set:()=>`<h2>Discogs account</h2><input id="token" type="password" placeholder="Personal access token" value="${esc(load('token',''))}"><button data-act="link">Save and sync</button><p><a href="https://www.discogs.com/settings/developers" target="_blank">Get your token from Discogs</a></p><button data-act="forget">Remove my data from this device</button><p><small>Waxroom 1.10</small></p>`
 };
 function show(t){
   stopScan();tab=t;say('');$('main').innerHTML=views[t]();
@@ -308,37 +318,64 @@ function detail(id){
   d.scrollTop=0;pane('Tracks');
   if(!info[id])api('/releases/'+id).then(j=>{info[id]=j;if(cur.id==id)pane('Tracks')}).catch(e=>$('#pane').textContent=e.message);
 }
+let list=[],els=[],pos=0,goal=0,anim=0,drag=null;
+const wrap=(i,n)=>((i%n)+n)%n,front=()=>list[wrap(Math.round(pos),list.length)],isOut=()=>$('#flow').classList.contains('out');
 function flow(on){
   if(on&&!col.length)return;
-  $('#flow').classList.toggle('on',on);
+  const f=$('#flow');f.classList.remove('out');f.classList.toggle('on',on);cancelAnimationFrame(anim);
   if(!on)return;
-  const t=$('#track');
-  t.innerHTML=[...col].sort((a,b)=>a.a.localeCompare(b.a)).map(r=>`<div class="lp" data-id="${r.id}"><img class="face" loading="lazy" src="${esc(r.img)}" alt="${esc(r.t)}"><span class="spine" style="background:hsl(${r.id*47%360} 22% 30%)"><b>${esc(r.a)} • ${esc(r.t)}</b><small>${esc(r.c)}</small></span><i class="top" style="background-color:hsl(${r.id*47%360} 22% 45%)"></i></div>`).join('');
-  t.scrollLeft=Math.floor(col.length/2)*slot();tilt();
+  list=[...col].sort((a,b)=>a.a.localeCompare(b.a));
+  $('#ring').innerHTML='<div class="rec"></div>'.repeat(Math.min(24,list.length));
+  els=[...$('#ring').children];pos=goal=Math.round(pos);paint();
 }
-const slot=()=>$('#track').children[0].offsetWidth;
-let frame=0;
-function tilt(){
-  frame=0;
-  const t=$('#track'),k=t.children,w=k.length&&slot();if(!w)return;
-  const raw=t.scrollLeft/w,n=Math.max(0,Math.min(k.length-1,Math.round(raw)));
-  const pos=matchMedia('(prefers-reduced-motion:reduce)').matches?n:raw,moved=+k[n].style.zIndex!==k.length;
-  [...k].forEach((e,i)=>{
-    if(moved)e.style.zIndex=k.length-Math.abs(i-n);
-    const d=Math.max(-1,Math.min(1,i-pos));if(e.d===d)return;e.d=d;
-    const[face,spine,top]=e.children,x=`translateX(${d*11}vh) perspective(260vh) rotateX(-14deg)`,turn=`${x} rotateY(${90+d*16}deg)`;
-    face.style.transform=turn+(d>0?' translateX(60vh) scaleX(-1)':'');
-    spine.style.transform=x;
-    top.style.transform=`${turn} translateY(-30vh) rotateX(90deg) translateY(28vh)`;
-  });
-  const r=byId(k[n].dataset.id),label=`${r.a}: ${r.t}`,now=$('#now');
-  if(now.textContent!==label){now.textContent=label;now.animate?.([{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],250)}
+function paint(){
+  const W=els.length,first=Math.round(pos)-(W>>1);
+  for(let i=first;i<first+W;i++){
+    const el=els[wrap(i,W)],r=list[wrap(i,list.length)];
+    el.dataset.i=i;
+    if(el.rid!==r.id){el.rid=r.id;const img=`src="${esc(r.img)}" alt="" draggable="false"`,h=r.id*47%360;
+      el.innerHTML=`<img class="f" ${img}><img class="b" ${img}><span class="spine" style="background:hsl(${h} 22% 30%)"><b>${esc(r.a)} • ${esc(r.t)}</b><small>${esc(r.c)}</small></span><i class="top" style="background-color:hsl(${h} 22% 45%)"></i>`}
+    el.style.transform=`rotateY(${(i-pos)*360/W}deg) translateZ(85vh)`;
+  }
+  const r=front();$('#now').textContent=`${r.a}: ${r.t}`;
 }
-const step=d=>$('#track').scrollBy({left:d*slot(),behavior:'smooth'});
-$('#track').onscroll=()=>{frame=frame||requestAnimationFrame(tilt)};
-$('#track').addEventListener('wheel',e=>{if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){e.preventDefault();step(Math.sign(e.deltaY))}},{passive:false});
-onkeydown=e=>{if(e.key=='Enter'&&/^(f-|code$)/.test(e.target.id||''))return acts.find();if(!$('#flow').classList.contains('on'))return;if(e.key=='ArrowRight')step(1);if(e.key=='ArrowLeft')step(-1);if(e.key=='Escape')flow(false)};
-const acts={seeall:seeAll,bio:()=>{const x=artists[who];x.open=!x.open;$('#biotext').classList.toggle('clamp',!x.open);$('[data-act=bio]').textContent=x.open?'Read less':'Read more'},queue:()=>{ses=ses||{mood:'My own',ids:[]};if(!ses.ids.includes(cur.id))ses.ids.push(cur.id);saveSes();$('[data-act=queue]').textContent='In your session ✓'},lib:()=>{flt={};show('lib')},dice:()=>$('#track').scrollTo({left:Math.floor(Math.random()*col.length)*slot(),behavior:'smooth'}),random:()=>{const r=rnd(col);if(r)detail(r.id)},more:()=>pick(ses.ids.length),done:()=>{ses.ids.forEach(logSpin);ses=null;save('ses',null);$('#picks').innerHTML='<p>Session logged. See it under My spins on Home.</p>'},played:()=>{logSpin(cur.id);$('[data-act=played]').textContent=`I played this (${plays[cur.id]})`},flow:()=>flow(true),close:()=>flow(false),shut:()=>$('dialog').close(),sync,cam:startScan,find:()=>{
+function glide(to,done){
+  cancelAnimationFrame(anim);goal=to;
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches){pos=to;paint();done?.();return}
+  const from=pos,t0=performance.now(),ms=Math.min(1800,250+Math.abs(to-from)*90);
+  const run=t=>{const k=Math.max(0,Math.min(1,(t-t0)/ms));pos=from+(to-from)*(1-(1-k)**3);paint();if(k<1)anim=requestAnimationFrame(run);else done?.()};
+  anim=requestAnimationFrame(run);
+}
+function pull(){
+  $('#pick img').src=front().img;els.forEach(e=>e.classList.remove('gone'));
+  els[wrap(Math.round(pos),els.length)].classList.add('gone');$('#flow').classList.add('out');
+}
+function push(){
+  $('#flow').classList.remove('out');
+  setTimeout(()=>{if(!isOut())els.forEach(e=>e.classList.remove('gone'))},550);
+}
+const step=d=>{if(!isOut())glide(Math.round(goal)+d)};
+$('#stage').onpointerdown=e=>{if(isOut())return;cancelAnimationFrame(anim);drag={x:e.clientX,p:pos,lx:e.clientX,lt:e.timeStamp,v:0,el:e.target.closest('.rec'),moved:false}};
+onpointermove=e=>{
+  if(!drag)return;const w=innerHeight*.16;
+  if(Math.abs(e.clientX-drag.x)>8)drag.moved=true;
+  drag.v=(e.clientX-drag.lx)/Math.max(1,e.timeStamp-drag.lt)/w;drag.lx=e.clientX;drag.lt=e.timeStamp;
+  pos=goal=drag.p-(e.clientX-drag.x)/w;paint();
+};
+onpointerup=onpointercancel=e=>{
+  const d=drag;drag=null;if(!d)return;
+  if(!d.moved&&d.el&&e.type=='pointerup')glide(+d.el.dataset.i,pull);
+  else glide(Math.round(pos-(e.timeStamp-d.lt<80?d.v*220:0)));
+};
+$('#pick').onpointerup=push;
+$('#stage').addEventListener('wheel',e=>{e.preventDefault();step(Math.sign(e.deltaY||e.deltaX))},{passive:false});
+onkeydown=e=>{
+  if(e.key=='Enter'&&/^(f-|code$)/.test(e.target.id||''))return acts.find();
+  if(!$('#flow').classList.contains('on'))return;
+  if(e.key=='ArrowRight')step(1);if(e.key=='ArrowLeft')step(-1);
+  if(e.key=='Escape')isOut()?push():flow(false);
+};
+const acts={seeall:seeAll,bio:()=>{const x=artists[who];x.open=!x.open;$('#biotext').classList.toggle('clamp',!x.open);$('[data-act=bio]').textContent=x.open?'Read less':'Read more'},queue:()=>{ses=ses||{mood:'My own',ids:[]};if(!ses.ids.includes(cur.id))ses.ids.push(cur.id);saveSes();$('[data-act=queue]').textContent='In your session ✓'},lib:()=>{flt={};show('lib')},dice:()=>{if(isOut())push();glide(Math.round(pos)+Math.min(list.length,24)+Math.floor(Math.random()*list.length),pull)},info:()=>detail(front().id),random:()=>{const r=rnd(col);if(r)detail(r.id)},more:()=>pick(ses.ids.length),done:()=>{ses.ids.forEach(logSpin);ses=null;save('ses',null);$('#picks').innerHTML='<p>Session logged. See it under My spins on Home.</p>'},played:()=>{logSpin(cur.id);$('[data-act=played]').textContent=`I played this (${plays[cur.id]})`},flow:()=>flow(true),close:()=>flow(false),shut:()=>$('dialog').close(),sync,cam:startScan,find:()=>{
     const v=id=>$('#'+id).value.trim(),q=Object.fromEntries([['artist',v('f-artist')],['release_title',v('f-title')],['catno',v('f-ref')]].filter(x=>x[1]));
     const text=Object.values(q).join(' '),key=text||v('code'),query=text?q:key;
     if(!key)say('Type an artist, record name, reference or barcode');else if(!batchOn)find(query);else if(seen.has(key))say('Already in the batch');else collect(key,query);
