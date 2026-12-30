@@ -39,9 +39,9 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke
 #flow.out #pick{opacity:1;pointer-events:auto;transform:none;transition:transform .6s cubic-bezier(.2,.8,.2,1),opacity .1s}
 #flow.out #stage{opacity:.25}
 #details{position:absolute;right:10px;bottom:10px;z-index:3;display:none}#flow.out #details{display:block}
-#now{position:absolute;left:0;right:0;bottom:1vh;margin:0;pointer-events:none}
+#now{position:absolute;left:70px;right:120px;top:18px;margin:0;pointer-events:none}
 #close,#dice{z-index:3}
-#close,#dice{position:absolute;top:10px;right:10px}#dice{right:auto;left:10px}
+#close,#dice{position:absolute;top:10px;right:10px}
 dialog{width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;background:#000;color:inherit;padding:16px max(16px,calc(50% - 320px))}
 .sleeve{position:relative;width:min(68vw,320px);aspect-ratio:1;margin:14px 0}
 .sleeve img{position:relative;width:100%;height:100%;object-fit:cover}
@@ -61,9 +61,14 @@ a.line{color:inherit;text-decoration:none}.portrait{width:96px;height:96px;borde
 .clamp{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}#biotext{white-space:pre-line;margin:0}.more{background:none;padding:8px 0;color:var(--acc)}
 .grow{flex:1;min-width:0}.grow select{width:100%;max-width:100%;margin-top:4px}
 .warn{background:#3a1e10;border:1px solid var(--acc);border-radius:12px;padding:12px}
+#back{position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);left:8px;z-index:6;width:42px;height:42px;padding:8px;border-radius:50%;background:#1b1b1bdd}
+header{padding-left:62px}.az{padding-left:44px}nav{z-index:5}#msg{z-index:5}
+dialog[open]{position:fixed;inset:0;z-index:3;overflow:auto;overscroll-behavior:contain;padding-top:58px;padding-bottom:100px}
+#story{white-space:pre-line;margin:0}
+@media(orientation:landscape) and (max-height:600px){nav{left:28%;right:28%;padding:2px}nav button{font-size:0;padding:3px}}
 </style>
-<header><h1>Waxroom</h1></header><main></main><p id="msg" role="status"></p><nav></nav>
-<div id="flow"><button id="dice" data-act="dice">Surprise me</button><button id="close" data-act="close">Close</button><div id="stage"><div id="ring"></div></div><div id="pick"><img alt="Selected cover"></div><button id="details" data-act="info">Details</button><p id="now"></p></div><dialog></dialog>
+<button id="back" data-act="back" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><header><h1>Waxroom</h1></header><main></main><p id="msg" role="status"></p><nav></nav>
+<div id="flow"><button id="dice" data-act="dice">Surprise me</button><div id="stage"><div id="ring"></div></div><div id="pick"><img alt="Selected cover"></div><button id="details" data-act="info">Details</button><p id="now"></p></div><dialog></dialog>
 <script src="html5-qrcode.min.js"></script>
 <script>
 const $=s=>document.querySelector(s);
@@ -91,7 +96,7 @@ async function sync(){
   try{say('Connecting');const u=await user();
     col=await all(`/users/${u}/collection/folders/0/releases`,'releases');
     want=await all(`/users/${u}/wants`,'wants');
-    folders=(await api(`/users/${u}/collection/folders`)).folders;save('folders',folders);save('col',col);save('want',want);show('home');say(`${col.length} records synced`);
+    folders=(await api(`/users/${u}/collection/folders`)).folders;save('folders',folders);save('col',col);save('want',want);show(tab=='set'?'home':tab);say(`${col.length} records synced`);
   }catch(e){say(e.message)}
 }
 const card=(r,cls='',note='')=>`<button class="item ${cls}" data-id="${r.id}"><img loading="lazy" src="${esc(r.img)}" alt=""><div>${esc(r.t)}<br><small>${esc(r.a)}</small><br><small class="badge">${note}</small></div></button>`;
@@ -158,7 +163,7 @@ const views={
   lib:()=>`<h2>${flt.a?esc(flt.a):'All records'}</h2><div class="row"><select data-sort aria-label="Sort">${Object.entries(SORTS).map(([v,[n]])=>`<option value="${v}" ${order==v?'selected':''}>${n}</option>`).join('')}</select>${Object.keys(FILTERS).map(options).join('')}</div><div id="list"></div>`,
   spin:()=>`<h2>Listening session</h2><p id="size">${size(count)}</p><input id="count" type="range" min="1" max="8" value="${count}" aria-label="Number of records"><div class="moods">${[...Object.keys(MOODS),'Any mood'].map(x=>`<button data-mood="${x}">${x}</button>`).join('')}</div><div id="picks"></div>`,
   spins:()=>'<h2>My spins</h2>'+(log.slice(0,100).map(x=>{const r=byId(x.id);return r?`<button class="line" data-id="${x.id}"><img src="${esc(r.img)}" alt=""><span>${esc(r.t)}<br><small>${new Date(x.t).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}, ${esc(r.a)}</small></span></button>`:''}).join('')||'<p>Nothing logged yet. Open a record and tap I played this.</p>'),
-  set:()=>`<h2>Discogs account</h2><input id="token" type="password" placeholder="Personal access token" value="${esc(load('token',''))}"><button data-act="link">Save and sync</button><p><a href="https://www.discogs.com/settings/developers" target="_blank">Get your token from Discogs</a></p><button data-act="forget">Remove my data from this device</button><p><small>Waxroom 1.11</small></p>`
+  set:()=>`<h2>Discogs account</h2><input id="token" type="password" placeholder="Personal access token" value="${esc(load('token',''))}"><button data-act="link">Save and sync</button><p><a href="https://www.discogs.com/settings/developers" target="_blank">Get your token from Discogs</a></p><button data-act="forget">Remove my data from this device</button><p><small>Waxroom 1.12</small></p>`
 };
 function show(t){
   stopScan();tab=t;say('');$('main').innerHTML=views[t]();
@@ -308,16 +313,52 @@ async function addBatch(kind){
   }catch(e){say(`${done} added, ${batch.length} left. ${e.message}`)}
   adding=false;
 }
+const stories={},trail=[];
+const link=(u,t)=>`<a href="${u}" target="_blank" rel="noopener">${esc(t)}</a>`;
+async function wiki(r){
+  const bare=x=>norm(x.replace(/\s*\([^)]*\)$/,''));
+  const q=new URLSearchParams({action:'query',generator:'search',gsrsearch:`${r.t} ${r.a} album`,gsrlimit:6,prop:'extracts',exintro:1,explaintext:1,exlimit:'max',format:'json',origin:'*'});
+  const j=await(await fetch('https://en.wikipedia.org/w/api.php?'+q)).json();
+  return Object.values(j.query?.pages||{}).sort((a,b)=>a.index-b.index).find(p=>bare(p.title)==bare(r.t)&&(r.a=='Various'||norm(p.extract).includes(norm(r.a)))&&/album|compilation|soundtrack|\bEP\b/i.test((p.extract||'').slice(0,250)));
+}
+async function story(r){
+  const j=info[r.id];
+  const[m,w]=await Promise.all([j.master_id?api('/masters/'+j.master_id).catch(()=>({})):{},wiki(r).catch(()=>null)]);
+  const parts=[],src=[];
+  if(w){parts.push(w.extract.trim());src.push(link(`https://en.wikipedia.org/?curid=${w.pageid}`,`Wikipedia: ${w.title} (CC BY-SA)`))}
+  if(m.notes){parts.push(bio(m.notes).trim());src.push(link(`https://www.discogs.com/master/${j.master_id}`,'Discogs album page'))}
+  if(j.notes){parts.push('About this pressing: '+bio(j.notes).trim());src.push(link(`https://www.discogs.com/release/${r.id}`,'Discogs release page'))}
+  return{text:parts.join('\n\n'),src};
+}
+async function showStory(r){
+  const box=()=>cur.id==r.id&&$('#about'),head='<h2>About this record</h2>';
+  if(!box())return;
+  box().innerHTML=head+'<p><small>Looking for information</small></p>';
+  const s=stories[r.id]||(stories[r.id]=await story(r));
+  if(!box())return;
+  box().innerHTML=head+(s.text?`<p id="story" class="clamp">${esc(s.text)}</p><button class="more" data-act="story">Read more</button><p><small>Source: ${s.src.join(', ')}</small></p>`:`<p><small>Nothing found on Wikipedia or Discogs. ${link('https://www.google.com/search?q='+encodeURIComponent(r.a+' '+r.t+' album'),'Search the web')}</small></p>`);
+  const p=$('#story');if(p&&p.scrollHeight<=p.clientHeight)$('[data-act=story]').remove();
+}
+const ringOn=()=>$('#flow').classList.contains('on');
+function mark(){trail.push({t:tab,flt:{...flt},who,rec:$('dialog').open?cur.id:null,ring:ringOn(),y:scrollY,dy:$('dialog').scrollTop});history.pushState(null,'')}
+function go(t){$('dialog').close();flow(false);flt={};show(t);scrollTo(0,0)}
+function back(){if(ringOn()&&isOut()&&!$('dialog').open)return push();if(trail.length)history.back()}
+onpopstate=()=>{
+  const p=trail.pop();if(!p)return;
+  $('dialog').close();flow(false);flt=p.flt;who=p.who;show(p.t);
+  if(p.t=='artist')drawArtist();if(p.ring)flow(true);if(p.rec){detail(p.rec);$('dialog').scrollTop=p.dy}
+  scrollTo(0,p.y);
+};
 function similar(r){
   const m=moodsOf(r),both=(a,b)=>a.filter(v=>b.includes(v)).length;
   return col.filter(x=>x.id!=r.id).map(x=>[x,(x.a==r.a?3:0)+2*both(x.s,r.s)+both(x.g,r.g)+both(moodsOf(x),m)]).filter(p=>p[1]>1).sort((a,b)=>b[1]-a[1]).slice(0,8).map(p=>card(p[0])).join('');
 }
 function detail(id){
   const r=cur=byId(id),d=$('dialog'),on=moodsOf(r);
-  d.innerHTML=`<button data-act="shut" aria-label="Back">←</button><div class="sleeve"><div class="disc"></div><img src="${esc(r.img)}" alt=""></div><h2>${esc(r.t)}</h2><p><button data-artist="${esc(r.a)}">${esc(r.a)} ›</button></p><p>${[r.y,...r.g,...r.s].filter(Boolean).map(x=>`<span class="chip">${esc(x)}</span>`).join('')}</p><p>${Object.keys(MOODS).map(m=>`<button data-tag="${m}" data-r="${id}" class="${on.includes(m)?'sel':''}">${m}</button> `).join('')}</p><p>${Object.keys(PANES).map(p=>`<button data-pane="${p}">${p}</button> `).join('')}</p><div id="pane"></div><p>${col.some(x=>x.id==id)?`<button data-act="queue">${ses?.ids.includes(r.id)?'In your session ✓':'Add to session'}</button> `:''}<button data-act="played">I played this (${plays[id]||0})</button> <a href="https://www.discogs.com/release/${r.id}" target="_blank">Open on Discogs</a></p>${(x=>x?`<h2>More like this</h2><div class="row">${x}</div>`:'')(similar(r))}`;
-  if(!d.open)d.showModal();
+  d.innerHTML=`<div class="sleeve"><div class="disc"></div><img src="${esc(r.img)}" alt=""></div><h2>${esc(r.t)}</h2><p><button data-artist="${esc(r.a)}">${esc(r.a)} ›</button></p><p>${[r.y,...r.g,...r.s].filter(Boolean).map(x=>`<span class="chip">${esc(x)}</span>`).join('')}</p><p>${Object.keys(MOODS).map(m=>`<button data-tag="${m}" data-r="${id}" class="${on.includes(m)?'sel':''}">${m}</button> `).join('')}</p><p>${Object.keys(PANES).map(p=>`<button data-pane="${p}">${p}</button> `).join('')}</p><div id="pane"></div><p>${col.some(x=>x.id==id)?`<button data-act="queue">${ses?.ids.includes(r.id)?'In your session ✓':'Add to session'}</button> `:''}<button data-act="played">I played this (${plays[id]||0})</button> <a href="https://www.discogs.com/release/${r.id}" target="_blank">Open on Discogs</a></p><div id="about"></div>${(x=>x?`<h2>More like this</h2><div class="row">${x}</div>`:'')(similar(r))}`;
+  if(!d.open)d.show();
   d.scrollTop=0;pane('Tracks');
-  if(!info[id])api('/releases/'+id).then(j=>{info[id]=j;if(cur.id==id)pane('Tracks')}).catch(e=>$('#pane').textContent=e.message);
+  (info[id]?Promise.resolve():api('/releases/'+id).then(j=>{info[id]=j;if(cur.id==id)pane('Tracks')})).then(()=>showStory(r)).catch(e=>$('#pane').textContent=e.message);
 }
 let list=[],els=[],pos=0,goal=0,anim=0,drag=null;
 const wrap=(i,n)=>((i%n)+n)%n,front=()=>list[wrap(Math.round(pos),list.length)],isOut=()=>$('#flow').classList.contains('out');
@@ -365,7 +406,7 @@ onpointermove=e=>{
 };
 onpointerup=onpointercancel=e=>{
   const d=drag;drag=null;if(!d)return;
-  if(matchMedia('(pointer:coarse)').matches&&!document.fullscreenElement)$('#flow').requestFullscreen?.().catch(()=>{});
+  if(matchMedia('(pointer:coarse)').matches&&!document.fullscreenElement)document.documentElement.requestFullscreen?.().catch(()=>{});
   if(!d.moved&&d.el&&e.type=='pointerup')glide(+d.el.dataset.i,pull);
   else glide(Math.round(pos-(e.timeStamp-d.lt<80?d.v*220:0)));
 };
@@ -373,11 +414,11 @@ $('#pick').onpointerup=push;
 $('#stage').addEventListener('wheel',e=>{e.preventDefault();step(Math.sign(e.deltaY||e.deltaX))},{passive:false});
 onkeydown=e=>{
   if(e.key=='Enter'&&/^(f-|code$)/.test(e.target.id||''))return acts.find();
-  if(!$('#flow').classList.contains('on'))return;
+  if(e.key=='Escape')return back();
+  if(!ringOn())return;
   if(e.key=='ArrowRight')step(1);if(e.key=='ArrowLeft')step(-1);
-  if(e.key=='Escape')isOut()?push():flow(false);
 };
-const acts={seeall:seeAll,bio:()=>{const x=artists[who];x.open=!x.open;$('#biotext').classList.toggle('clamp',!x.open);$('[data-act=bio]').textContent=x.open?'Read less':'Read more'},queue:()=>{ses=ses||{mood:'My own',ids:[]};if(!ses.ids.includes(cur.id))ses.ids.push(cur.id);saveSes();$('[data-act=queue]').textContent='In your session ✓'},lib:()=>{flt={};show('lib')},dice:()=>{if(isOut())push();glide(Math.round(pos)+Math.min(list.length,24)+Math.floor(Math.random()*list.length),pull)},info:()=>detail(front().id),random:()=>{const r=rnd(col);if(r)detail(r.id)},more:()=>pick(ses.ids.length),done:()=>{ses.ids.forEach(logSpin);ses=null;save('ses',null);$('#picks').innerHTML='<p>Session logged. See it under My spins on Home.</p>'},played:()=>{logSpin(cur.id);$('[data-act=played]').textContent=`I played this (${plays[cur.id]})`},flow:()=>flow(true),close:()=>flow(false),shut:()=>$('dialog').close(),sync,cam:startScan,find:()=>{
+const acts={back,story:()=>{const open=!$('#story').classList.toggle('clamp');$('[data-act=story]').textContent=open?'Read less':'Read more'},seeall:seeAll,bio:()=>{const x=artists[who];x.open=!x.open;$('#biotext').classList.toggle('clamp',!x.open);$('[data-act=bio]').textContent=x.open?'Read less':'Read more'},queue:()=>{ses=ses||{mood:'My own',ids:[]};if(!ses.ids.includes(cur.id))ses.ids.push(cur.id);saveSes();$('[data-act=queue]').textContent='In your session ✓'},lib:()=>{flt={};show('lib')},dice:()=>{if(isOut())push();glide(Math.round(pos)+Math.min(list.length,24)+Math.floor(Math.random()*list.length),pull)},info:()=>detail(front().id),random:()=>{const r=rnd(col);if(r)detail(r.id)},more:()=>pick(ses.ids.length),done:()=>{ses.ids.forEach(logSpin);ses=null;save('ses',null);$('#picks').innerHTML='<p>Session logged. See it under My spins on Home.</p>'},played:()=>{logSpin(cur.id);$('[data-act=played]').textContent=`I played this (${plays[cur.id]})`},flow:()=>flow(true),close:()=>flow(false),shut:()=>$('dialog').close(),sync,cam:startScan,find:()=>{
     const v=id=>$('#'+id).value.trim(),q=Object.fromEntries([['artist',v('f-artist')],['release_title',v('f-title')],['catno',v('f-ref')]].filter(x=>x[1]));
     const text=Object.values(q).join(' '),key=text||v('code'),query=text?q:key;
     if(!key)say('Type an artist, record name, reference or barcode');else if(!batchOn)find(query);else if(seen.has(key))say('Already in the batch');else collect(key,query);
@@ -390,7 +431,9 @@ const acts={seeall:seeAll,bio:()=>{const x=artists[who];x.open=!x.open;$('#biote
 document.onclick=e=>{
   const el=e.target.closest('[data-id],[data-k],[data-act],[data-tab],[data-add],[data-mood],[data-tag],[data-pane],[data-swap],[data-drop],[data-az],[data-artist],[data-want],[data-unbatch]');if(!el)return;
   const d=el.dataset;
-  if(d.tab)show(d.tab);else if(d.tag){const s=new Set(moodsOf(byId(d.r)));s.has(d.tag)?s.delete(d.tag):s.add(d.tag);tags[d.r]=[...s];save('tags',tags);el.classList.toggle('sel')}
+  if(d.tab){if(d.tab!=tab||$('dialog').open||ringOn())mark();go(d.tab);return}
+  if(d.id||d.artist||d.k!==undefined||['lib','random','flow','info','link'].includes(d.act))mark();
+  if(d.tag){const s=new Set(moodsOf(byId(d.r)));s.has(d.tag)?s.delete(d.tag):s.add(d.tag);tags[d.r]=[...s];save('tags',tags);el.classList.toggle('sel')}
   else if(d.pane)pane(d.pane);else if(d.id)detail(d.id);else if(d.add)add(d.add);else if(d.want)addWant(d.want);else if(d.unbatch){seen.delete(batch[d.unbatch].code);batch.splice(+d.unbatch,1);save('batch',batch);drawBatch()}else if(d.mood)build(d.mood);else if(d.swap)pick(+d.swap);else if(d.drop){ses.ids.splice(+d.drop,1);saveSes()}
   else if(d.artist){$('dialog').close();flow(false);openArtist(d.artist)}else if(d.f=='a')openArtist(d.k);else if(d.az)document.getElementById('az'+d.az).scrollIntoView({behavior:'smooth'});else if(d.k!==undefined){flt={[d.f]:d.k};show('lib')}
   else acts[d.act]?.();
@@ -400,7 +443,11 @@ document.onchange=e=>{const d=e.target.dataset;if(d.press){batch[d.press].i=+e.t
 $('nav').innerHTML=[['home','Home','<path d="M4 11l8-7 8 7v9H4z"/>'],['scan','Scan','<path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M8 9v6M12 9v6M16 9v6"/>'],['spin','Spin','<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/>'],['set','Settings','<path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="17" r="2"/>']].map(([t,n,p])=>`<button data-tab="${t}"><svg viewBox="0 0 24 24">${p}</svg>${n}</button>`).join('');
 show('home');
 const phoneSideways=matchMedia('(orientation:landscape) and (max-height:600px) and (pointer:coarse)');
-phoneSideways.onchange=()=>flow(phoneSideways.matches&&tab!='scan');
-if(phoneSideways.matches)flow(true);
+phoneSideways.onchange=()=>{
+  const open=$('dialog').open;
+  if(phoneSideways.matches){if(!ringOn()&&!open&&tab!='scan'){mark();flow(true)}}
+  else if(ringOn())open?flow(false):back();
+};
+if(phoneSideways.matches){mark();flow(true)}
 navigator.serviceWorker?.register('sw.js');
 </script></html>
