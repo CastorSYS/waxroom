@@ -3,6 +3,9 @@ Personal vinyl collection app linked to Discogs. Runs in the browser and install
 Your Discogs token stays on your device. Never commit it to this repository.
 
 ## Versions
+### 1.11
+- Ring: only the front half shows, edge to edge, with records repeating endlessly; goes full screen on first touch
+
 ### 1.10
 - Sideways view is now a turning ring: tap a record to slide it out, push the cover back to carry on
 
