@@ -16,17 +16,17 @@ input{width:100%;margin:4px 0}textarea{width:100%;border-radius:14px}a{color:var
 .item{flex:0 0 130px;min-width:0;overflow-wrap:anywhere;background:none;padding:0;text-align:left;font-size:.8rem;align-self:start;border-radius:0}
 .item img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:6px;background:var(--card)}
 .round{text-align:center}.round img{border-radius:50%}
-nav{position:fixed;bottom:8px;left:12px;right:12px;display:flex;background:#1b1b1bee;border-radius:40px;padding:4px}
+nav{position:fixed;bottom:8px;left:12px;right:12px;display:flex;background:var(--card);border-radius:40px;padding:4px}
 nav button{flex:1;display:grid;justify-items:center;font-size:.75rem;background:none;padding:6px}
-nav .sel{background:#333;color:var(--acc)}
+nav .sel{background:var(--bg);color:var(--acc)}
 svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 #msg{position:fixed;bottom:80px;left:16px;color:var(--acc)}
-#flow{position:fixed;inset:0;background:#000;z-index:2;display:none;flex-direction:column;justify-content:center;text-align:center;overflow:hidden}
+#flow{position:fixed;inset:0;background:var(--bg);z-index:2;display:none;flex-direction:column;justify-content:center;text-align:center;overflow:hidden}
 #flow.on{display:flex}
 #flow{touch-action:none;user-select:none}
 #stage{position:absolute;inset:0;perspective:300vh;perspective-origin:50% 28%;transition:opacity .4s}
 #ring{position:absolute;left:50%;top:28%;transform-style:preserve-3d;transform:translateZ(-62vw) rotateX(-15deg)}
-#stage::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,#000,#0000 10%,#0000 90%,#000)}
+#stage::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,var(--bg),#0000 10%,#0000 90%,var(--bg))}
 .rec{position:absolute;transform-style:preserve-3d;cursor:pointer}.rec.gone{visibility:hidden}
 .rec img{position:absolute;left:-24vh;top:-24vh;width:48vh;height:48vh;object-fit:cover;background:var(--card);backface-visibility:hidden}
 .rec .f{transform:rotateY(90deg) translateZ(2vh)}.rec .b{transform:rotateY(-90deg) translateZ(2vh)}
@@ -42,7 +42,7 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke
 #now{position:absolute;left:70px;right:120px;top:18px;margin:0;pointer-events:none}
 #close,#dice{z-index:3}
 #close,#dice{position:absolute;top:10px;right:10px}
-dialog{width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;background:#000;color:inherit;padding:16px max(16px,calc(50% - 320px))}
+dialog{width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;background:var(--bg);color:inherit;padding:16px max(16px,calc(50% - 320px))}
 .sleeve{position:relative;width:min(68vw,320px);aspect-ratio:1;margin:14px 0}
 .sleeve img{position:relative;width:100%;height:100%;object-fit:cover}
 .disc{position:absolute;inset:3%;border-radius:50%;background:radial-gradient(circle,#000 0 2%,var(--acc) 3% 17%,transparent 18%),repeating-radial-gradient(circle,#111 0 2px,#222 3px 4px);transform:translateX(26%);animation:out .6s}
@@ -55,17 +55,21 @@ input[type=range]{accent-color:var(--acc);background:none;padding:0}
 button.line{flex:1;width:100%;background:none;padding:0;border-radius:0}
 .line img{width:56px;height:56px;object-fit:cover;border-radius:6px}
 select{font:inherit;color:inherit;background:var(--card);border:0;border-radius:99px;padding:10px 12px;flex:none;max-width:60vw}
-.az{position:sticky;top:env(safe-area-inset-top,0px);z-index:1;display:flex;gap:4px;overflow-x:auto;background:#000;padding:6px 0}
+.az{position:sticky;top:env(safe-area-inset-top,0px);z-index:1;display:flex;gap:4px;overflow-x:auto;background:var(--bg);padding:6px 0}
 .az button{flex:none;padding:6px 13px}#list h2{scroll-margin-top:60px}.badge{color:var(--acc)}
 a.line{color:inherit;text-decoration:none}.portrait{width:96px;height:96px;border-radius:50%;object-fit:cover}
 .clamp{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}#biotext{white-space:pre-line;margin:0}.more{background:none;padding:8px 0;color:var(--acc)}
 .grow{flex:1;min-width:0}.grow select{width:100%;max-width:100%;margin-top:4px}
-.warn{background:#3a1e10;border:1px solid var(--acc);border-radius:12px;padding:12px}
-#back{position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);left:8px;z-index:6;width:42px;height:42px;padding:8px;border-radius:50%;background:#1b1b1bdd}
+.warn{background:transparent;border:1px solid var(--acc);border-radius:12px;padding:12px}
+#back{position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);left:8px;z-index:6;width:42px;height:42px;padding:8px;border-radius:50%;background:var(--card)}
 header{padding-left:62px}.az{padding-left:44px}nav{z-index:5}#msg{z-index:5}
 dialog[open]{position:fixed;inset:0;z-index:3;overflow:auto;overscroll-behavior:contain;padding-top:58px;padding-bottom:100px}
 #story{white-space:pre-line;margin:0}
 @media(orientation:landscape) and (max-height:600px){nav{left:28%;right:28%;padding:2px}nav button{font-size:0;padding:3px}}
+:root[data-theme=light]{--bg:#f6f4f1;--fg:#1a1613;--card:#e8e3dc;--acc:#c2410c;color-scheme:light}
+#gear{position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);right:8px;z-index:2;width:42px;height:42px;padding:9px;border-radius:50%}
+.tiles{display:flex;gap:10px}.tiles>div{flex:1;min-width:0;background:var(--card);border-radius:14px;padding:12px;display:grid;overflow-wrap:anywhere}.tiles b{font-size:1.15rem;color:var(--acc)}.tiles span{font-size:.8rem}
+.bar{display:grid;grid-template-columns:110px 1fr 30px;gap:8px;align-items:center;margin:8px 0;font-size:.85rem}.bar i{height:10px;border-radius:5px;background:var(--acc)}
 </style>
 <button id="back" data-act="back" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><header><h1>Waxroom</h1></header><main></main><p id="msg" role="status"></p><nav></nav>
 <div id="flow"><button id="dice" data-act="dice">Surprise me</button><div id="stage"><div id="ring"></div></div><div id="pick"><img alt="Selected cover"></div><button id="details" data-act="info">Details</button><p id="now"></p></div><dialog></dialog>
@@ -155,7 +159,7 @@ function drawAll(){
   rs.forEach(r=>{let k=((order=='title'?r.t:r.a)||'#').normalize('NFD')[0].toUpperCase();if(!/[A-Z]/.test(k))k='#';if(!m.has(k))m.set(k,[]);m.get(k).push(r)});
   el.innerHTML=count+`<div class="az">${[...m.keys()].map(k=>`<button data-az="${k}">${k}</button>`).join('')}</div>`+[...m].map(([k,v])=>`<h2 id="az${k}">${k}</h2>${grid(v)}`).join('');
 }
-const home=()=>col.length?`<div class="row"><button data-act="lib">All records</button><button data-tab="spin">Listening session</button><button data-act="random">Random record</button><button data-tab="spins">My spins</button></div><p><button data-act="flow">Open carousel</button> <button data-act="sync">Sync</button></p>`+'<div id="week">'+weekRow()+'</div>'+row('Recently added',col.slice(0,20).map(r=>card(r)).join(''))+row('Genres',groups('g',''))+row('Artists',groups('a','round'))+row('Styles',chips('s'))+row('Labels',chips('l'))+row('Discogs folders',chips('f'))+row('Wishlist',want.map(r=>card(r)).join('')):'<p>Add your Discogs token under Settings to load your collection.</p>';
+const home=()=>col.length?`<div class="row"><button data-act="lib">All records</button><button data-tab="spin">Listening session</button><button data-act="random">Random record</button><button data-tab="spins">My spins</button></div><p><button data-act="flow">Open carousel</button> <button data-act="sync">Sync</button></p>`+'<div id="week">'+weekRow()+'</div>'+row('Recently added',col.slice(0,20).map(r=>card(r)).join(''))+row('Genres',groups('g',''))+row('Artists',groups('a','round'))+row('Styles',chips('s'))+row('Labels',chips('l'))+row('Discogs folders',chips('f'))+row('Wishlist',want.map(r=>card(r)).join('')):'<p>Add your Discogs token under Settings to load your collection.</p><p><button data-tab="set">Settings</button></p>';
 const views={
   home:()=>`<input id="q" type="search" placeholder="Search your collection"><div id="res">${home()}</div>`,
   scan:()=>`<h2>Scan a barcode</h2><div id="cam"></div><button data-act="cam">Start camera</button> <button data-act="mode" class="${batchOn?'sel':''}">Batch mode: ${batchOn?'on':'off'}</button><h2>Or search</h2><input id="f-artist" placeholder="Artist name"><input id="f-title" placeholder="Record name"><input id="f-ref" placeholder="Reference (catalogue number)"><input id="code" placeholder="Barcode" inputmode="numeric"><button data-act="find">Search</button><div id="hits"></div><div id="batch"></div>`,
@@ -163,11 +167,12 @@ const views={
   lib:()=>`<h2>${flt.a?esc(flt.a):'All records'}</h2><div class="row"><select data-sort aria-label="Sort">${Object.entries(SORTS).map(([v,[n]])=>`<option value="${v}" ${order==v?'selected':''}>${n}</option>`).join('')}</select>${Object.keys(FILTERS).map(options).join('')}</div><div id="list"></div>`,
   spin:()=>`<h2>Listening session</h2><p id="size">${size(count)}</p><input id="count" type="range" min="1" max="8" value="${count}" aria-label="Number of records"><div class="moods">${[...Object.keys(MOODS),'Any mood'].map(x=>`<button data-mood="${x}">${x}</button>`).join('')}</div><div id="picks"></div>`,
   spins:()=>'<h2>My spins</h2>'+(log.slice(0,100).map(x=>{const r=byId(x.id);return r?`<button class="line" data-id="${x.id}"><img src="${esc(r.img)}" alt=""><span>${esc(r.t)}<br><small>${new Date(x.t).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}, ${esc(r.a)}</small></span></button>`:''}).join('')||'<p>Nothing logged yet. Open a record and tap I played this.</p>'),
-  set:()=>`<h2>Discogs account</h2><input id="token" type="password" placeholder="Personal access token" value="${esc(load('token',''))}"><button data-act="link">Save and sync</button><p><a href="https://www.discogs.com/settings/developers" target="_blank">Get your token from Discogs</a></p><button data-act="forget">Remove my data from this device</button><p><small>Waxroom 1.12</small></p>`
+  account:()=>`<button id="gear" data-tab="set" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg></button><h2>${esc(me.username||'Not connected yet')}</h2><div id="stats">${stats()}</div>`,
+  set:()=>`<h2>Discogs account</h2><input id="token" type="password" placeholder="Personal access token" value="${esc(load('token',''))}"><button data-act="link">Save and sync</button><p><a href="https://www.discogs.com/settings/developers" target="_blank">Get your token from Discogs</a></p><button data-act="forget">Remove my data from this device</button><h2>Theme</h2>${choose('theme','dark',{dark:'Dark',light:'Light'})}<h2>Language</h2>${choose('lang','en',{en:'English',nl:'Nederlands',fr:'Français'})}<h2>Currency</h2>${choose('cur','EUR',Object.fromEntries(['EUR','GBP','USD','CHF','CAD','AUD','JPY','SEK'].map(c=>[c,c])))}<p><button data-act="csv">Export collection (CSV)</button></p><p><small>Waxroom 1.13</small></p>`
 };
 function show(t){
   stopScan();tab=t;say('');$('main').innerHTML=views[t]();
-  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('sel',b.dataset.tab==t));drawSes();drawAll();drawBatch();if(t=='home')loadPics().then(loadDates);
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('sel',b.dataset.tab==t||(t=='set'&&b.dataset.tab=='account')));drawSes();drawAll();drawBatch();if(t=='account')loadMe();if(t=='home')loadPics().then(loadDates);
 }
 let found=[];
 async function find(code){
@@ -349,15 +354,119 @@ onpopstate=()=>{
   if(p.t=='artist')drawArtist();if(p.ring)flow(true);if(p.rec){detail(p.rec);$('dialog').scrollTop=p.dy}
   scrollTo(0,p.y);
 };
+let me=load('me',{}),lang=load('lang','en');
+const locale=()=>({nl:'nl-BE',fr:'fr-BE'}[lang]||'en-GB');
+const choose=(key,def,opts)=>`<select data-pref="${key}">${Object.entries(opts).map(([v,n])=>`<option value="${v}" ${load(key,def)==v?'selected':''}>${n}</option>`).join('')}</select>`;
+function theme(){const t=load('theme','dark');document.documentElement.dataset.theme=t;$('meta[name=theme-color]').content=t=='light'?'#f6f4f1':'#000000'}
+function stats(){
+  const m=new Map();col.forEach(r=>r.g.forEach(g=>m.set(g,(m.get(g)||0)+1)));
+  const g=[...m].sort((a,b)=>b[1]-a[1]),since=me.registered?new Date(me.registered).toLocaleDateString(locale(),{month:'long',year:'numeric'}):'–';
+  return`<div class="tiles"><div><b>${col.length}</b><span>Total records</span></div><div><b>${since}</b><span>Member of Discogs since</span></div></div><h2>Top three genres</h2><div class="tiles">${g.slice(0,3).map(([n,c])=>`<div><b>${esc(n)}</b><span>${c} record${c>1?'s':''}</span></div>`).join('')}</div><h2>Records per genre</h2>${g.map(([n,c])=>`<p class="bar"><span>${esc(n)}</span><i style="width:${c/g[0][1]*100}%"></i><b>${c}</b></p>`).join('')}`;
+}
+async function loadMe(){
+  if(!load('token',''))return;
+  try{const u=await user(),p=await api('/users/'+u);me={username:u,registered:p.registered};save('me',me);if(tab=='account')$('main').innerHTML=views.account()}catch(e){say(e.message)}
+}
+async function showPrice(r){
+  try{const p=await api('/marketplace/stats/'+r.id,{curr_abbr:load('cur','EUR')}),el=cur.id==r.id&&$('#price');
+    if(el)el.textContent=p.lowest_price?`${p.num_for_sale} for sale on Discogs, from ${new Intl.NumberFormat(locale(),{style:'currency',currency:p.lowest_price.currency}).format(p.lowest_price.value)}`:'Not for sale on Discogs right now';
+  }catch{}
+}
+function exportCsv(){
+  if(!col.length)return say('Nothing to export yet');
+  const cell=v=>{let x=String(v??'');if(/^[=+\-@]/.test(x))x="'"+x;return`"${x.replace(/"/g,'""')}"`};
+  const rows=[['Artist','Title','Year','Label','Catalogue number','Genres','Styles','Folder','Discogs release ID'],...col.map(r=>[r.a,r.t,r.y||'',r.l,r.c,r.g.join(', '),r.s.join(', '),r.f?fname('f',r.f):'',r.id])];
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.map(x=>x.map(cell).join(';')).join('\r\n')],{type:'text/csv'}));a.download='waxroom-collection.csv';a.click();
+}
+const T=Object.fromEntries(`Home|Home|Accueil
+Scan|Scannen|Scanner
+Spin|Draaien|Écouter
+Account|Account|Compte
+Settings|Instellingen|Réglages
+Sync|Synchroniseren|Synchroniser
+All records|Alle platen|Tous les disques
+Listening session|Luistersessie|Séance d’écoute
+Random record|Willekeurige plaat|Disque au hasard
+My spins|Mijn draaibeurten|Mes écoutes
+Open carousel|Carrousel openen|Ouvrir le carrousel
+Search your collection|Zoek in je collectie|Chercher dans la collection
+Anniversaries this week|Jubilea deze week|Anniversaires de la semaine
+Recently added|Recent toegevoegd|Ajouts récents
+Artists|Artiesten|Artistes
+Styles|Stijlen|Styles
+Discogs folders|Discogs-mappen|Dossiers Discogs
+Wishlist|Verlanglijst|Liste d’envies
+Scan a barcode|Scan een barcode|Scanner un code-barres
+Start camera|Camera starten|Activer la caméra
+Or search|Of zoek|Ou chercher
+Artist name|Naam artiest|Nom de l’artiste
+Record name|Naam plaat|Titre du disque
+Reference (catalogue number)|Referentie (catalogusnummer)|Référence (numéro de catalogue)
+Search|Zoeken|Chercher
+Add to collection|Aan collectie toevoegen|Ajouter à la collection
+Add to wishlist|Op verlanglijst zetten|Ajouter aux envies
+Add to session|Aan sessie toevoegen|Ajouter à la séance
+Add record|Plaat toevoegen|Ajouter un disque
+Mark as played|Als gespeeld markeren|Marquer comme écouté
+Cozy|Knus|Cosy
+Moody|Melancholisch|Mélancolique
+Bright|Vrolijk|Lumineux
+Any mood|Elke stemming|Toute ambiance
+Tracks|Nummers|Pistes
+Pressing|Persing|Pressage
+Notes|Notities|Notes
+Open on Discogs|Openen op Discogs|Voir sur Discogs
+More like this|Meer zoals dit|Dans le même esprit
+About this record|Over deze plaat|À propos de ce disque
+Read more|Lees meer|Lire la suite
+Read less|Minder tonen|Réduire
+See more|Meer tonen|Voir plus
+Surprise me|Verras me|Surprends-moi
+In your collection|In je collectie|Dans votre collection
+On your wishlist|Op je verlanglijst|Dans vos envies
+Members|Leden|Membres
+Biography|Biografie|Biographie
+Discography|Discografie|Discographie
+Discogs account|Discogs-account|Compte Discogs
+Save and sync|Opslaan en synchroniseren|Enregistrer et synchroniser
+Get your token from Discogs|Haal je token op bij Discogs|Obtenir le jeton sur Discogs
+Remove my data from this device|Mijn gegevens van dit toestel wissen|Effacer mes données de cet appareil
+Theme|Thema|Thème
+Dark|Donker|Sombre
+Light|Licht|Clair
+Language|Taal|Langue
+Currency|Munteenheid|Devise
+Export collection (CSV)|Collectie exporteren (CSV)|Exporter la collection (CSV)
+Total records|Totaal aantal platen|Nombre de disques
+Member of Discogs since|Lid van Discogs sinds|Membre Discogs depuis
+Top three genres|Top drie genres|Trois premiers genres
+Records per genre|Platen per genre|Disques par genre
+Artist|Artiest|Artiste
+Title|Titel|Titre
+Oldest first|Oudste eerst|Plus anciens
+Details|Details|Détails`.split('\n').map(l=>{const[k,...v]=l.split('|');return[k,v]}));
+const RULES=[[/^(\d+) records?$/,['$1 platen','$1 disques']],[/^(\d+) records?, about (.*)$/,['$1 platen, ongeveer $2','$1 disques, environ $2']],[/^I played this \((\d+)\)$/,['Gedraaid ($1)','Écouté ($1)']],[/^(\d+) years this week$/,['$1 jaar deze week','$1 ans cette semaine']],[/^(\d+) for sale on Discogs, from (.*)$/,['$1 te koop op Discogs, vanaf $2','$1 en vente sur Discogs, dès $2']]];
+function tr(x){
+  const k=x.trim(),i=lang=='nl'?0:1;if(T[k])return x.replace(k,T[k][i]);
+  const rule=RULES.find(([re])=>re.test(k));return rule?x.replace(k,k.replace(rule[0],rule[1][i])):x;
+}
+function translate(n){
+  if(n.nodeType==3){const p=n.parentElement;if(p&&(p.classList.contains('badge')||!p.closest('.item>div,.line span,.spine,#story,#biotext,#now,dialog>h2:first-of-type,style,script'))){const v=tr(n.nodeValue);if(v!==n.nodeValue)n.nodeValue=v}return}
+  if(n.nodeType!=1)return;
+  if(n.placeholder){const v=tr(n.placeholder);if(v!==n.placeholder)n.placeholder=v}
+  n.childNodes.forEach(translate);
+}
+theme();
+if(lang!='en'){document.documentElement.lang=lang;translate(document.body);new MutationObserver(l=>l.forEach(m=>m.type=='characterData'?translate(m.target):m.addedNodes.forEach(translate))).observe(document.body,{subtree:true,childList:true,characterData:true})}
 function similar(r){
   const m=moodsOf(r),both=(a,b)=>a.filter(v=>b.includes(v)).length;
   return col.filter(x=>x.id!=r.id).map(x=>[x,(x.a==r.a?3:0)+2*both(x.s,r.s)+both(x.g,r.g)+both(moodsOf(x),m)]).filter(p=>p[1]>1).sort((a,b)=>b[1]-a[1]).slice(0,8).map(p=>card(p[0])).join('');
 }
 function detail(id){
   const r=cur=byId(id),d=$('dialog'),on=moodsOf(r);
-  d.innerHTML=`<div class="sleeve"><div class="disc"></div><img src="${esc(r.img)}" alt=""></div><h2>${esc(r.t)}</h2><p><button data-artist="${esc(r.a)}">${esc(r.a)} ›</button></p><p>${[r.y,...r.g,...r.s].filter(Boolean).map(x=>`<span class="chip">${esc(x)}</span>`).join('')}</p><p>${Object.keys(MOODS).map(m=>`<button data-tag="${m}" data-r="${id}" class="${on.includes(m)?'sel':''}">${m}</button> `).join('')}</p><p>${Object.keys(PANES).map(p=>`<button data-pane="${p}">${p}</button> `).join('')}</p><div id="pane"></div><p>${col.some(x=>x.id==id)?`<button data-act="queue">${ses?.ids.includes(r.id)?'In your session ✓':'Add to session'}</button> `:''}<button data-act="played">I played this (${plays[id]||0})</button> <a href="https://www.discogs.com/release/${r.id}" target="_blank">Open on Discogs</a></p><div id="about"></div>${(x=>x?`<h2>More like this</h2><div class="row">${x}</div>`:'')(similar(r))}`;
+  d.innerHTML=`<div class="sleeve"><div class="disc"></div><img src="${esc(r.img)}" alt=""></div><h2>${esc(r.t)}</h2><p><button data-artist="${esc(r.a)}">${esc(r.a)} ›</button></p><p>${[r.y,...r.g,...r.s].filter(Boolean).map(x=>`<span class="chip">${esc(x)}</span>`).join('')}</p><p>${Object.keys(MOODS).map(m=>`<button data-tag="${m}" data-r="${id}" class="${on.includes(m)?'sel':''}">${m}</button> `).join('')}</p><p>${Object.keys(PANES).map(p=>`<button data-pane="${p}">${p}</button> `).join('')}</p><div id="pane"></div><p>${col.some(x=>x.id==id)?`<button data-act="queue">${ses?.ids.includes(r.id)?'In your session ✓':'Add to session'}</button> `:''}<button data-act="played">I played this (${plays[id]||0})</button> <a href="https://www.discogs.com/release/${r.id}" target="_blank">Open on Discogs</a></p><p id="price"></p><div id="about"></div>${(x=>x?`<h2>More like this</h2><div class="row">${x}</div>`:'')(similar(r))}`;
   if(!d.open)d.show();
-  d.scrollTop=0;pane('Tracks');
+  d.scrollTop=0;pane('Tracks');showPrice(r);
   (info[id]?Promise.resolve():api('/releases/'+id).then(j=>{info[id]=j;if(cur.id==id)pane('Tracks')})).then(()=>showStory(r)).catch(e=>$('#pane').textContent=e.message);
 }
 let list=[],els=[],pos=0,goal=0,anim=0,drag=null;
@@ -418,7 +527,7 @@ onkeydown=e=>{
   if(!ringOn())return;
   if(e.key=='ArrowRight')step(1);if(e.key=='ArrowLeft')step(-1);
 };
-const acts={back,story:()=>{const open=!$('#story').classList.toggle('clamp');$('[data-act=story]').textContent=open?'Read less':'Read more'},seeall:seeAll,bio:()=>{const x=artists[who];x.open=!x.open;$('#biotext').classList.toggle('clamp',!x.open);$('[data-act=bio]').textContent=x.open?'Read less':'Read more'},queue:()=>{ses=ses||{mood:'My own',ids:[]};if(!ses.ids.includes(cur.id))ses.ids.push(cur.id);saveSes();$('[data-act=queue]').textContent='In your session ✓'},lib:()=>{flt={};show('lib')},dice:()=>{if(isOut())push();glide(Math.round(pos)+Math.min(list.length,24)+Math.floor(Math.random()*list.length),pull)},info:()=>detail(front().id),random:()=>{const r=rnd(col);if(r)detail(r.id)},more:()=>pick(ses.ids.length),done:()=>{ses.ids.forEach(logSpin);ses=null;save('ses',null);$('#picks').innerHTML='<p>Session logged. See it under My spins on Home.</p>'},played:()=>{logSpin(cur.id);$('[data-act=played]').textContent=`I played this (${plays[cur.id]})`},flow:()=>flow(true),close:()=>flow(false),shut:()=>$('dialog').close(),sync,cam:startScan,find:()=>{
+const acts={csv:exportCsv,back,story:()=>{const open=!$('#story').classList.toggle('clamp');$('[data-act=story]').textContent=open?'Read less':'Read more'},seeall:seeAll,bio:()=>{const x=artists[who];x.open=!x.open;$('#biotext').classList.toggle('clamp',!x.open);$('[data-act=bio]').textContent=x.open?'Read less':'Read more'},queue:()=>{ses=ses||{mood:'My own',ids:[]};if(!ses.ids.includes(cur.id))ses.ids.push(cur.id);saveSes();$('[data-act=queue]').textContent='In your session ✓'},lib:()=>{flt={};show('lib')},dice:()=>{if(isOut())push();glide(Math.round(pos)+Math.min(list.length,24)+Math.floor(Math.random()*list.length),pull)},info:()=>detail(front().id),random:()=>{const r=rnd(col);if(r)detail(r.id)},more:()=>pick(ses.ids.length),done:()=>{ses.ids.forEach(logSpin);ses=null;save('ses',null);$('#picks').innerHTML='<p>Session logged. See it under My spins on Home.</p>'},played:()=>{logSpin(cur.id);$('[data-act=played]').textContent=`I played this (${plays[cur.id]})`},flow:()=>flow(true),close:()=>flow(false),shut:()=>$('dialog').close(),sync,cam:startScan,find:()=>{
     const v=id=>$('#'+id).value.trim(),q=Object.fromEntries([['artist',v('f-artist')],['release_title',v('f-title')],['catno',v('f-ref')]].filter(x=>x[1]));
     const text=Object.values(q).join(' '),key=text||v('code'),query=text?q:key;
     if(!key)say('Type an artist, record name, reference or barcode');else if(!batchOn)find(query);else if(seen.has(key))say('Already in the batch');else collect(key,query);
@@ -426,7 +535,7 @@ const acts={back,story:()=>{const open=!$('#story').classList.toggle('clamp');$(
   mode:()=>{batchOn=!batchOn;const b=$('[data-act=mode]');b.textContent=`Batch mode: ${batchOn?'on':'off'}`;b.classList.toggle('sel',batchOn);$('#hits').innerHTML='';stopScan()},
   batchcol:()=>{if(confirm(`Add ${batch.length} to your Discogs collection? You will be asked about any you already own.`))addBatch('col')},
   batchwant:()=>{if(confirm(`Add ${batch.length} to your Discogs wishlist?`))addBatch('want')},
-  link:()=>{save('token',$('#token').value.trim());sync()},
+  link:()=>{save('token',$('#token').value.trim());save('me',me={});sync()},
   forget:()=>{if(confirm('Remove your token and cached collection?')){localStorage.clear();location.reload()}}};
 document.onclick=e=>{
   const el=e.target.closest('[data-id],[data-k],[data-act],[data-tab],[data-add],[data-mood],[data-tag],[data-pane],[data-swap],[data-drop],[data-az],[data-artist],[data-want],[data-unbatch]');if(!el)return;
@@ -439,8 +548,8 @@ document.onclick=e=>{
   else acts[d.act]?.();
 };
 document.oninput=e=>{const n=e.target.dataset.note;if(n){notes[n]=e.target.value;save('notes',notes)}if(e.target.id=='count'){count=+e.target.value;$('#size').textContent=size(count)}if(e.target.id!='q')return;const v=e.target.value.toLowerCase();$('#res').innerHTML=v?grid(col.filter(r=>(r.t+' '+r.a).toLowerCase().includes(v))):home()};
-document.onchange=e=>{const d=e.target.dataset;if(d.press){batch[d.press].i=+e.target.value;save('batch',batch);drawBatch();return}if(d.flt)flt[d.flt]=e.target.value;else if('sort' in d)order=e.target.value;else return;drawAll()};
-$('nav').innerHTML=[['home','Home','<path d="M4 11l8-7 8 7v9H4z"/>'],['scan','Scan','<path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M8 9v6M12 9v6M16 9v6"/>'],['spin','Spin','<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/>'],['set','Settings','<path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="17" r="2"/>']].map(([t,n,p])=>`<button data-tab="${t}"><svg viewBox="0 0 24 24">${p}</svg>${n}</button>`).join('');
+document.onchange=e=>{const d=e.target.dataset;if(d.pref){save(d.pref,e.target.value);if(d.pref=='theme')theme();if(d.pref=='lang')location.reload();return}if(d.press){batch[d.press].i=+e.target.value;save('batch',batch);drawBatch();return}if(d.flt)flt[d.flt]=e.target.value;else if('sort' in d)order=e.target.value;else return;drawAll()};
+$('nav').innerHTML=[['home','Home','<path d="M4 11l8-7 8 7v9H4z"/>'],['scan','Scan','<path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M8 9v6M12 9v6M16 9v6"/>'],['spin','Spin','<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/>'],['account','Account','<circle cx="12" cy="12" r="10"/><circle cx="12" cy="9" r="3"/><rect x="7" y="14.5" width="10" height="4" rx="2"/>']].map(([t,n,p])=>`<button data-tab="${t}"><svg viewBox="0 0 24 24">${p}</svg>${n}</button>`).join('');
 show('home');
 const phoneSideways=matchMedia('(orientation:landscape) and (max-height:600px) and (pointer:coarse)');
 phoneSideways.onchange=()=>{
