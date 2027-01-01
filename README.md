@@ -3,6 +3,10 @@ Personal vinyl collection app linked to Discogs. Runs in the browser and install
 Your Discogs token stays on your device. Never commit it to this repository.
 
 ## Versions
+### 1.14
+- Scan button next to the home search field
+- Discover tab: Discogs best-selling and most valuable charts (monthly), latest articles, link to the Billboard vinyl chart
+
 ### 1.13
 - Account page with collection stats; settings behind the gear
 - Dark and light theme, CSV export, English, Dutch and French, currency for prices

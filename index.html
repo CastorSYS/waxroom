@@ -70,6 +70,9 @@ dialog[open]{position:fixed;inset:0;z-index:3;overflow:auto;overscroll-behavior:
 #gear{position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);right:8px;z-index:2;width:42px;height:42px;padding:9px;border-radius:50%}
 .tiles{display:flex;gap:10px}.tiles>div{flex:1;min-width:0;background:var(--card);border-radius:14px;padding:12px;display:grid;overflow-wrap:anywhere}.tiles b{font-size:1.15rem;color:var(--acc)}.tiles span{font-size:.8rem}
 .bar{display:grid;grid-template-columns:110px 1fr 30px;gap:8px;align-items:center;margin:8px 0;font-size:.85rem}.bar i{height:10px;border-radius:5px;background:var(--acc)}
+.searchbar{display:flex;gap:8px;align-items:center}.searchbar input{flex:1}.searchbar button{flex:none;width:46px;height:46px;padding:11px;border-radius:50%}
+a.item,.articles a{color:inherit;text-decoration:none}
+.articles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;font-size:.85rem}.articles img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px;background:var(--card)}
 </style>
 <button id="back" data-act="back" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><header><h1>Waxroom</h1></header><main></main><p id="msg" role="status"></p><nav></nav>
 <div id="flow"><button id="dice" data-act="dice">Surprise me</button><div id="stage"><div id="ring"></div></div><div id="pick"><img alt="Selected cover"></div><button id="details" data-act="info">Details</button><p id="now"></p></div><dialog></dialog>
@@ -161,18 +164,19 @@ function drawAll(){
 }
 const home=()=>col.length?`<div class="row"><button data-act="lib">All records</button><button data-tab="spin">Listening session</button><button data-act="random">Random record</button><button data-tab="spins">My spins</button></div><p><button data-act="flow">Open carousel</button> <button data-act="sync">Sync</button></p>`+'<div id="week">'+weekRow()+'</div>'+row('Recently added',col.slice(0,20).map(r=>card(r)).join(''))+row('Genres',groups('g',''))+row('Artists',groups('a','round'))+row('Styles',chips('s'))+row('Labels',chips('l'))+row('Discogs folders',chips('f'))+row('Wishlist',want.map(r=>card(r)).join('')):'<p>Add your Discogs token under Settings to load your collection.</p><p><button data-tab="set">Settings</button></p>';
 const views={
-  home:()=>`<input id="q" type="search" placeholder="Search your collection"><div id="res">${home()}</div>`,
+  home:()=>`<div class="searchbar"><input id="q" type="search" placeholder="Search your collection"><button data-tab="scan" aria-label="Scan"><svg viewBox="0 0 24 24"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M8 9v6M12 9v6M16 9v6"/></svg></button></div><div id="res">${home()}</div>`,
   scan:()=>`<h2>Scan a barcode</h2><div id="cam"></div><button data-act="cam">Start camera</button> <button data-act="mode" class="${batchOn?'sel':''}">Batch mode: ${batchOn?'on':'off'}</button><h2>Or search</h2><input id="f-artist" placeholder="Artist name"><input id="f-title" placeholder="Record name"><input id="f-ref" placeholder="Reference (catalogue number)"><input id="code" placeholder="Barcode" inputmode="numeric"><button data-act="find">Search</button><div id="hits"></div><div id="batch"></div>`,
   artist:()=>`<div id="portrait">${portrait(pics[who])}</div><h2>${esc(who)}</h2>`+[['In your collection',col],['On your wishlist',want]].map(([n,l])=>{const m=l.filter(r=>r.a==who);return m.length?row(n,m.map(r=>card(r)).join('')):''}).join('')+'<div id="artist"><p>Loading from Discogs</p></div>',
   lib:()=>`<h2>${flt.a?esc(flt.a):'All records'}</h2><div class="row"><select data-sort aria-label="Sort">${Object.entries(SORTS).map(([v,[n]])=>`<option value="${v}" ${order==v?'selected':''}>${n}</option>`).join('')}</select>${Object.keys(FILTERS).map(options).join('')}</div><div id="list"></div>`,
   spin:()=>`<h2>Listening session</h2><p id="size">${size(count)}</p><input id="count" type="range" min="1" max="8" value="${count}" aria-label="Number of records"><div class="moods">${[...Object.keys(MOODS),'Any mood'].map(x=>`<button data-mood="${x}">${x}</button>`).join('')}</div><div id="picks"></div>`,
   spins:()=>'<h2>My spins</h2>'+(log.slice(0,100).map(x=>{const r=byId(x.id);return r?`<button class="line" data-id="${x.id}"><img src="${esc(r.img)}" alt=""><span>${esc(r.t)}<br><small>${new Date(x.t).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}, ${esc(r.a)}</small></span></button>`:''}).join('')||'<p>Nothing logged yet. Open a record and tap I played this.</p>'),
   account:()=>`<button id="gear" data-tab="set" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg></button><h2>${esc(me.username||'Not connected yet')}</h2><div id="stats">${stats()}</div>`,
-  set:()=>`<h2>Discogs account</h2><input id="token" type="password" placeholder="Personal access token" value="${esc(load('token',''))}"><button data-act="link">Save and sync</button><p><a href="https://www.discogs.com/settings/developers" target="_blank">Get your token from Discogs</a></p><button data-act="forget">Remove my data from this device</button><h2>Theme</h2>${choose('theme','dark',{dark:'Dark',light:'Light'})}<h2>Language</h2>${choose('lang','en',{en:'English',nl:'Nederlands',fr:'Français'})}<h2>Currency</h2>${choose('cur','EUR',Object.fromEntries(['EUR','GBP','USD','CHF','CAD','AUD','JPY','SEK'].map(c=>[c,c])))}<p><button data-act="csv">Export collection (CSV)</button></p><p><small>Waxroom 1.13</small></p>`
+  discover:()=>`<h2>Best-selling new vinyl</h2><div id="best" class="row"><small>Loading</small></div><p><small id="best-src"></small></p><p><small>${link('https://www.billboard.com/charts/vinyl-albums/','Billboard’s weekly vinyl chart')}</small></p><h2>Most valuable sales</h2><div id="top" class="row"><small>Loading</small></div><p><small id="top-src"></small></p><h2>Latest articles</h2><div id="news" class="articles"><small>Loading</small></div>`,
+  set:()=>`<h2>Discogs account</h2><input id="token" type="password" placeholder="Personal access token" value="${esc(load('token',''))}"><button data-act="link">Save and sync</button><p><a href="https://www.discogs.com/settings/developers" target="_blank">Get your token from Discogs</a></p><button data-act="forget">Remove my data from this device</button><h2>Theme</h2>${choose('theme','dark',{dark:'Dark',light:'Light'})}<h2>Language</h2>${choose('lang','en',{en:'English',nl:'Nederlands',fr:'Français'})}<h2>Currency</h2>${choose('cur','EUR',Object.fromEntries(['EUR','GBP','USD','CHF','CAD','AUD','JPY','SEK'].map(c=>[c,c])))}<p><button data-act="csv">Export collection (CSV)</button></p><p><small>Waxroom 1.14</small></p>`
 };
 function show(t){
   stopScan();tab=t;say('');$('main').innerHTML=views[t]();
-  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('sel',b.dataset.tab==t||(t=='set'&&b.dataset.tab=='account')));drawSes();drawAll();drawBatch();if(t=='account')loadMe();if(t=='home')loadPics().then(loadDates);
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('sel',b.dataset.tab==t||(t=='set'&&b.dataset.tab=='account')));drawSes();drawAll();drawBatch();if(t=='account')loadMe();if(t=='discover')loadDiscover();if(t=='home')loadPics().then(loadDates);
 }
 let found=[];
 async function find(code){
@@ -444,7 +448,11 @@ Records per genre|Platen per genre|Disques par genre
 Artist|Artiest|Artiste
 Title|Titel|Titre
 Oldest first|Oudste eerst|Plus anciens
-Details|Details|Détails`.split('\n').map(l=>{const[k,...v]=l.split('|');return[k,v]}));
+Details|Details|Détails
+Discover|Ontdekken|Découvrir
+Best-selling new vinyl|Bestverkochte nieuwe platen|Meilleures ventes de nouveautés
+Most valuable sales|Duurste verkopen|Ventes les plus chères
+Latest articles|Nieuwste artikels|Derniers articles`.split('\n').map(l=>{const[k,...v]=l.split('|');return[k,v]}));
 const RULES=[[/^(\d+) records?$/,['$1 platen','$1 disques']],[/^(\d+) records?, about (.*)$/,['$1 platen, ongeveer $2','$1 disques, environ $2']],[/^I played this \((\d+)\)$/,['Gedraaid ($1)','Écouté ($1)']],[/^(\d+) years this week$/,['$1 jaar deze week','$1 ans cette semaine']],[/^(\d+) for sale on Discogs, from (.*)$/,['$1 te koop op Discogs, vanaf $2','$1 en vente sur Discogs, dès $2']]];
 function tr(x){
   const k=x.trim(),i=lang=='nl'?0:1;if(T[k])return x.replace(k,T[k][i]);
@@ -458,6 +466,50 @@ function translate(n){
 }
 theme();
 if(lang!='en'){document.documentElement.lang=lang;translate(document.body);new MutationObserver(l=>l.forEach(m=>m.type=='characterData'?translate(m.target):m.addedNodes.forEach(translate))).observe(document.body,{subtree:true,childList:true,characterData:true})}
+const WP=['https://www.discogs.com/digs/wp-json/wp/v2/posts','https://content.discogs.com/wp-json/wp/v2/posts','https://content.discogs.com/blog/wp-json/wp/v2/posts'];
+let disc=load('disc',null),discBusy=false;
+const plain=x=>new DOMParser().parseFromString(x,'text/html').body.textContent;
+async function posts(params){
+  for(const base of WP){
+    try{const r=await fetch(`${base}?_embed=wp:featuredmedia&${new URLSearchParams(params)}`);if(r.ok){const j=await r.json();if(Array.isArray(j)&&j.length)return j}}catch{}
+  }
+  throw Error('Discogs articles could not be loaded');
+}
+const art=p=>({t:plain(p.title.rendered),u:p.link,img:p._embedded?.['wp:featuredmedia']?.[0]?.source_url||''});
+async function chart(word){
+  const p=(await posts({search:word,per_page:10})).find(x=>x.title.rendered.includes(word));
+  const ids=re=>[...new Set([...p.content.rendered.matchAll(re)].map(m=>m[1]))];
+  let list=ids(/\/sell\/release\/(\d+)/g);if(!list.length)list=ids(/\/release\/(\d+)/g);
+  return{art:art(p),ids:list.reverse().slice(0,12),recs:[]};
+}
+async function loadDiscover(){
+  if(disc&&Date.now()-disc.time<216e5)return drawDiscover(disc);
+  if(discBusy)return;discBusy=true;
+  const d={time:Date.now(),news:[]};
+  try{
+    d.news=(await posts({per_page:8})).map(art);drawDiscover(d);
+    for(const[key,word]of[['best','Best-Selling'],['top','Most Valuable']]){
+      const c=d[key]=await chart(word);
+      for(const[i,id]of c.ids.entries()){
+        const j=await api('/releases/'+id);
+        if(j.formats?.some(f=>f.name=='Vinyl'))c.recs.push({id,n:i+1,t:j.title,a:(j.artists?.[0]?.name||'').replace(/ \(\d+\)$/,''),img:j.images?.[0]?.uri150||j.thumb||''});
+        drawDiscover(d);
+      }
+    }
+    disc=d;save('disc',d);
+  }catch(e){drawDiscover(d,e.message)}
+  discBusy=false;
+}
+function drawDiscover(d,err){
+  if(tab!='discover')return;
+  const wait=(url,name)=>`<small>${err?esc(err)+'. '+link(url,name):'Loading'}</small>`;
+  for(const key of['best','top']){
+    const c=d[key];
+    $('#'+key).innerHTML=c&&(c.recs.length||!err)?c.recs.map(r=>`<a class="item" target="_blank" rel="noopener" href="https://www.discogs.com/release/${r.id}"><img loading="lazy" src="${esc(r.img)}" alt=""><div>#${r.n} ${esc(r.t)}<br><small>${esc(r.a)}</small></div></a>`).join(''):wait('https://www.discogs.com/digs/charts/','Open Discogs charts');
+    $('#'+key+'-src').innerHTML=c?link(c.art.u,c.art.t):'';
+  }
+  $('#news').innerHTML=d.news.length?d.news.map(a=>`<a target="_blank" rel="noopener" href="${esc(a.u)}"><img loading="lazy" src="${esc(a.img)}" alt=""><span>${esc(a.t)}</span></a>`).join(''):wait('https://www.discogs.com/digs/','Open Discogs Digs');
+}
 function similar(r){
   const m=moodsOf(r),both=(a,b)=>a.filter(v=>b.includes(v)).length;
   return col.filter(x=>x.id!=r.id).map(x=>[x,(x.a==r.a?3:0)+2*both(x.s,r.s)+both(x.g,r.g)+both(moodsOf(x),m)]).filter(p=>p[1]>1).sort((a,b)=>b[1]-a[1]).slice(0,8).map(p=>card(p[0])).join('');
@@ -549,7 +601,7 @@ document.onclick=e=>{
 };
 document.oninput=e=>{const n=e.target.dataset.note;if(n){notes[n]=e.target.value;save('notes',notes)}if(e.target.id=='count'){count=+e.target.value;$('#size').textContent=size(count)}if(e.target.id!='q')return;const v=e.target.value.toLowerCase();$('#res').innerHTML=v?grid(col.filter(r=>(r.t+' '+r.a).toLowerCase().includes(v))):home()};
 document.onchange=e=>{const d=e.target.dataset;if(d.pref){save(d.pref,e.target.value);if(d.pref=='theme')theme();if(d.pref=='lang')location.reload();return}if(d.press){batch[d.press].i=+e.target.value;save('batch',batch);drawBatch();return}if(d.flt)flt[d.flt]=e.target.value;else if('sort' in d)order=e.target.value;else return;drawAll()};
-$('nav').innerHTML=[['home','Home','<path d="M4 11l8-7 8 7v9H4z"/>'],['scan','Scan','<path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M8 9v6M12 9v6M16 9v6"/>'],['spin','Spin','<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/>'],['account','Account','<circle cx="12" cy="12" r="10"/><circle cx="12" cy="9" r="3"/><rect x="7" y="14.5" width="10" height="4" rx="2"/>']].map(([t,n,p])=>`<button data-tab="${t}"><svg viewBox="0 0 24 24">${p}</svg>${n}</button>`).join('');
+$('nav').innerHTML=[['home','Home','<path d="M4 11l8-7 8 7v9H4z"/>'],['discover','Discover','<circle cx="10" cy="10" r="8"/><path d="M2 10h16M10 2c-6 5-6 11 0 16M10 2c3 2 4 5 4 8"/><circle cx="16" cy="16" r="4" style="fill:var(--card)"/><path d="M19 19l3 3"/>'],['spin','Spin','<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/>'],['account','Account','<circle cx="12" cy="12" r="10"/><circle cx="12" cy="9" r="3"/><rect x="7" y="14.5" width="10" height="4" rx="2"/>']].map(([t,n,p])=>`<button data-tab="${t}"><svg viewBox="0 0 24 24">${p}</svg>${n}</button>`).join('');
 show('home');
 const phoneSideways=matchMedia('(orientation:landscape) and (max-height:600px) and (pointer:coarse)');
 phoneSideways.onchange=()=>{
